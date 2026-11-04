@@ -1,0 +1,294 @@
+openapi: 3.0.3
+info:
+  title: Bank MVP API
+  version: 0.1.0
+  description: |
+    Demo system. No real money.
+    Соглашения: деньги это {amount_minor:int, currency}; id это uuid; время ISO 8601 UTC;
+    пагинация курсорная (limit, cursor). Денежные POST требуют Idempotency-Key.
+    Ошибки: application/problem+json (RFC 9457) с машинным `code` и `correlation_id`.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      security: []
+      summary: Регистрация клиента
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Создан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      summary: Вход. Refresh уходит в HttpOnly cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Access-токен (15 минут)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessToken' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      security: []
+      summary: Ротация refresh (cookie) и новый access
+      responses:
+        '200':
+          description: Новый access-токен
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessToken' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Выход, отзыв refresh
+      responses:
+        '204': { description: Готово }
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Текущий пользователь
+      responses:
+        '200':
+          description: Пользователь
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /accounts:
+    get:
+      tags: [accounts]
+      summary: Счета текущего клиента
+      responses:
+        '200':
+          description: Список счетов
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /accounts/{accountId}:
+    get:
+      tags: [accounts]
+      summary: Один счёт (чужой даёт 404)
+      parameters:
+        - { $ref: '#/components/parameters/AccountId' }
+      responses:
+        '200':
+          description: Счёт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /accounts/{accountId}/statement:
+    get:
+      tags: [accounts]
+      summary: Выписка (курсорная пагинация)
+      parameters:
+        - { $ref: '#/components/parameters/AccountId' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Страница выписки
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatementPage' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /transfers:
+    post:
+      tags: [transfers]
+      summary: Перевод между счетами
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransferRequest' }
+      responses:
+        '201':
+          description: Создан. При повторе с тем же ключом и телом вернётся прежний ответ
+          headers:
+            Idempotent-Replay:
+              description: "true, если это повтор"
+              schema: { type: string, enum: ['true'] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /transfers/{transferId}:
+    get:
+      tags: [transfers]
+      summary: Один перевод
+      parameters:
+        - { name: transferId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Перевод
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '404': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    AccountId:
+      name: accountId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 128 }
+  responses:
+    Problem:
+      description: Ошибка
+      headers:
+        X-Correlation-Id: { schema: { type: string } }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Money:
+      type: object
+      required: [amount_minor, currency]
+      properties:
+        amount_minor: { type: integer, format: int64, description: Минимальные единицы (тиыны, центы) }
+        currency: { type: string, enum: [KZT, USD, EUR] }
+    Problem:
+      type: object
+      required: [type, title, status, code, correlation_id]
+      properties:
+        type: { type: string, example: about:blank }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code:
+          type: string
+          description: Машинный код, фронт превращает его в текст (errors.ts)
+          enum:
+            - validation_error
+            - unauthorized
+            - forbidden
+            - account_not_found
+            - transfer_not_found
+            - insufficient_funds
+            - currency_mismatch
+            - kyc_required
+            - fraud_denied
+            - idempotency_key_required
+            - idempotency_conflict
+            - rate_limited
+            - internal_error
+        correlation_id: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 10 }
+        full_name: { type: string }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    AccessToken:
+      type: object
+      required: [access_token, expires_in]
+      properties:
+        access_token: { type: string }
+        expires_in: { type: integer, example: 900 }
+    User:
+      type: object
+      required: [id, email, role, kyc_status]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        full_name: { type: string }
+        role: { type: string, enum: [client, operator, admin] }
+        kyc_status: { type: string, enum: [none, pending, approved, rejected] }
+    Account:
+      type: object
+      required: [id, currency, balance, status]
+      properties:
+        id: { type: string, format: uuid }
+        currency: { type: string, enum: [KZT, USD, EUR] }
+        balance: { $ref: '#/components/schemas/Money' }
+        status: { type: string, enum: [active, frozen, closed] }
+        created_at: { type: string, format: date-time }
+    StatementEntry:
+      type: object
+      required: [id, created_at, amount, balance_after, kind]
+      properties:
+        id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        amount: { $ref: '#/components/schemas/Money' }
+        balance_after: { $ref: '#/components/schemas/Money' }
+        kind: { type: string, enum: [transfer_in, transfer_out, fx, interest, fee, reversal] }
+        description: { type: string }
+    StatementPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/StatementEntry' }
+        next_cursor: { type: string, nullable: true }
+    TransferRequest:
+      type: object
+      required: [from_account_id, to_account_id, amount]
+      properties:
+        from_account_id: { type: string, format: uuid }
+        to_account_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        comment: { type: string, maxLength: 140 }
+    Transfer:
+      type: object
+      required: [id, from_account_id, to_account_id, amount, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        from_account_id: { type: string, format: uuid }
+        to_account_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        status: { type: string, enum: [completed, flagged, rejected] }
+        created_at: { type: string, format: date-time }

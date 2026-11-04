@@ -1,0 +1,12 @@
+from django.http import JsonResponse
+from django.urls import path
+
+
+def health(_request):
+    return JsonResponse({"status": "ok"})
+
+
+urlpatterns = [
+    path("health", health),
+    # TODO: path("api/v1/", include(...)) по мере появления эндпоинтов
+]

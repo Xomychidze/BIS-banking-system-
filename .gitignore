@@ -1,0 +1,34 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+frontend/src/api/generated/*
+!frontend/src/api/generated/.gitkeep
+
+# ключи (JWT ES256 и т.п.)
+*.pem
+*.key
+secrets/
+
+# кэши и тесты
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+*.tsbuildinfo
+
+# Django
+*.log
+db.sqlite3
+staticfiles/
+
+# редакторы и ОС
+.idea/
+.vscode/
+.DS_Store

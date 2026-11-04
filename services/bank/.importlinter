@@ -1,0 +1,26 @@
+[importlinter]
+root_packages =
+    apps
+include_external_packages = False
+
+[importlinter:contract:lending-only-via-core-public]
+name = lending использует core только через публичный service-слой
+type = forbidden
+source_modules =
+    apps.lending
+forbidden_modules =
+    apps.core
+allow_indirect_imports = True
+ignore_imports =
+    apps.lending.** -> apps.core.services.public
+
+[importlinter:contract:fraud-fx-isolated]
+name = fraud и fx не знают про core и lending
+type = forbidden
+source_modules =
+    apps.fraud
+    apps.fx
+forbidden_modules =
+    apps.core
+    apps.lending
+allow_indirect_imports = True
