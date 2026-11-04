@@ -32,3 +32,4 @@ staticfiles/
 .idea/
 .vscode/
 .DS_Store
+*.egg-info/
