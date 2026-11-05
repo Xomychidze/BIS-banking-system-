@@ -184,7 +184,7 @@ components:
       type: object
       required: [amount_minor, currency]
       properties:
-        amount_minor: { type: integer, format: int64, description: Минимальные единицы (тиыны, центы) }
+        amount_minor: { type: integer, format: int64, description: "Минимальные единицы (тиыны, центы)" }
         currency: { type: string, enum: [KZT, USD, EUR] }
     Problem:
       type: object
