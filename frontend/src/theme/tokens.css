@@ -12,5 +12,7 @@
   --space-4: 24px;
   --radius: 8px;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-success: #15803d;
+  --color-warning: #b45309;
 }
 body { margin: 0; font-family: var(--font-sans); background: var(--color-bg); color: var(--color-text); }
