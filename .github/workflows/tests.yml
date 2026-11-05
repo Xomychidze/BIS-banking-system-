@@ -28,4 +28,4 @@ jobs:
           python -m pip install --no-deps -e ./libs/py-common
 
       - name: Run tests
-        run: python -m pytest tests/ -v
+        run: python -m pytest all_tests/ -v
