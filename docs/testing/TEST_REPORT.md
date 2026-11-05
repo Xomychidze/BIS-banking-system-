@@ -4,64 +4,82 @@
 **Role:** Testing, Analytics & Integration  
 **Branch:** `feature/testing-analytics-integration`  
 **Date:** November 5, 2026  
-**Status:** Initial tests passed
+**Status:** Initial testing and CI completed
 
 ## 1. Testing Objective
 
-The objective of this testing phase is to verify the correctness of shared banking utilities and basic backend health functionality before full API integration.
+The objective of this testing phase was to verify shared monetary operations, backend health endpoints, OpenAPI contract validity, and automated test execution.
 
 ## 2. Test Environment
 
-- Operating System: macOS
+- Operating System: macOS (local testing)
 - Python: 3.13.7
 - Testing Framework: pytest 9.2.0
-- Backend Framework: Django 6.1.3
-- Environment: Python virtual environment (`.venv`)
+- Backend Framework: Django
+- Database Driver: psycopg 3.3.8
+- CI Platform: GitHub Actions (Ubuntu, Python 3.13)
 
-## 3. Test Results
+## 3. Test Execution Results
 
-| Component | Tests | Passed | Failed |
+| Test Category | Total | Passed | Failed |
 |---|---:|---:|---:|
-| Money class | 10 | 10 | 0 |
-| Bank health view | 1 | 1 | 0 |
-| Identity health view | 1 | 1 | 0 |
-| **Total** | **12** | **12** | **0** |
+| Money Unit Tests | 10 | 10 | 0 |
+| Health View Tests | 2 | 2 | 0 |
+| OpenAPI Contract Tests | 2 | 2 | 0 |
+| HTTP Integration Tests | 2 | 2 | 0 |
+| **Total** | **16** | **16** | **0** |
 
-Execution time: 0.12 seconds.
+Local execution time: 0.70 seconds.
 
-## 4. Test Coverage
+## 4. Testing Activities
 
-The current tests verify:
+### Money Unit Testing
+Verified arithmetic operations, currency validation, invalid inputs, zero detection, negation, and immutability.
 
-- Money addition and subtraction
-- Currency mismatch handling
-- Invalid amount validation
-- Unsupported currency rejection
-- Zero-value detection
-- Money negation and immutability
-- Bank and Identity health view responses
-- Health URL pattern registration
+### Health Endpoint Testing
+Verified the health views of the Bank and Identity services.
 
-## 5. Limitations
+### OpenAPI Contract Testing
+Validated the OpenAPI specification and required API endpoint definitions.
 
-The current test suite does not yet verify complete banking workflows.
+An invalid YAML description was identified in the Money schema and corrected.
 
-The health tests invoke Django views directly rather than testing running HTTP servers.
+### HTTP Integration Testing
+Used Django's HTTP test client to verify the `/health` endpoints of both services in separate Python processes.
 
-The API contract defines authentication, account management and transfer endpoints, but these endpoints were not registered in the inspected backend URL configurations.
+Both services returned HTTP 200 with the expected JSON response.
 
-No production readiness or complete API integration is claimed.
+These tests do not exercise deployed HTTP servers or cross-service communication.
 
-## 6. Next Steps
+## 5. Continuous Integration
 
-1. Add automated API contract checks.
-2. Test authentication endpoints when implemented.
-3. Add account and transfer integration tests.
-4. Verify idempotency and error response behavior.
-5. Expand test coverage and automate execution in CI.
+Configured GitHub Actions to execute the Python test suite automatically on supported push and pull request events.
 
-## 7. Conclusion
+The latest observed GitHub Actions results were successful, with two successful checks on Pull Request #5.
 
-All 12 currently implemented tests passed. The results establish an initial testing baseline for shared monetary operations and backend health views.
+## 6. Issues Identified and Resolved
 
-Further integration and security testing will be required as the banking services are implemented.
+- Invalid OpenAPI YAML description formatting.
+- Missing PostgreSQL Python driver during local Django setup.
+- Django test client host validation issue, resolved through test-specific host configuration.
+- Missing PostgreSQL driver dependency in the CI workflow.
+
+## 7. Current Limitations
+
+Authentication, account management, and money transfer API integration tests remain pending because the corresponding backend routes were not registered during the latest inspection.
+
+The current test suite does not establish production readiness or comprehensive security coverage.
+
+## 8. Next Steps
+
+1. Obtain code review and approval for Pull Request #5.
+2. Add authentication integration tests when endpoints become available.
+3. Add account and transfer workflow tests.
+4. Test idempotency, validation errors, and authorization.
+5. Expand CI coverage as backend and frontend development progresses.
+
+## 9. Conclusion
+
+The initial testing phase completed successfully with 16 passing automated tests.
+
+GitHub Actions is operational, and the project has a repeatable baseline for future testing and integration work.
