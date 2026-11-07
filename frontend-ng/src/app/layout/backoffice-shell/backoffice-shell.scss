@@ -1,0 +1,27 @@
+.title {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.item {
+  display: flex; align-items: center; gap: 12px;
+  white-space: nowrap;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 14px; font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+  text-decoration: none;
+  transition: background .15s, color .15s;
+
+  &:hover { background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface); }
+  &.active {
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-primary);
+}
+
+  .material-symbols-outlined { font-size: 20px; }
+}

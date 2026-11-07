@@ -1,0 +1,6 @@
+.meta { margin: 0 0 4px; color: var(--mat-sys-on-surface-variant); }
+
+.danger {
+  --mat-button-outlined-label-text-color: light-dark(#c62828, #f87171);
+  --mat-button-outlined-outline-color: light-dark(#c62828, #f87171);
+}

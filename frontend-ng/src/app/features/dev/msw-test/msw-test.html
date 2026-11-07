@@ -1,0 +1,9 @@
+<div class="flex flex-wrap gap-2">
+  <button mat-flat-button (click)="login()">Тест входа</button>
+  <button mat-stroked-button (click)="accounts()">Счета</button>
+  <button mat-stroked-button (click)="transfer(500)">Перевод 500 (201)</button>
+  <button mat-stroked-button (click)="transfer(2000000)">Перевод 2 000 000 (422)</button>
+</div>
+
+<pre class="mt-6 overflow-x-auto rounded-2xl p-4 text-sm"
+     style="background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant);">{{ output() }}</pre>

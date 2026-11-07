@@ -1,0 +1,39 @@
+<div class="banner">Demo system · No real money</div>
+
+<header class="topbar">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+    <a routerLink="/" class="brand">
+      <span class="logo">B</span>
+      <span class="hidden sm:inline">Bank MVP</span>
+    </a>
+
+    <nav class="flex gap-1 overflow-x-auto">
+      @for (l of links(); track l.to) {
+        <a
+          [routerLink]="l.to"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: l.exact }"
+          class="nav-link"
+        >{{ l.label }}</a>
+      }
+    </nav>
+
+    <div class="flex items-center gap-2">
+      @if (auth.user(); as u) {
+        <span class="user">{{ u.email }}</span>
+        <button class="icon-btn" (click)="logout()" aria-label="Выйти">
+          <span class="material-symbols-outlined">logout</span>
+        </button>
+      } @else {
+        <a routerLink="/login" class="nav-link">Войти</a>
+      }
+      <button class="icon-btn" (click)="toggleTheme()" aria-label="Сменить тему">
+        <span class="material-symbols-outlined">{{ dark() ? 'light_mode' : 'dark_mode' }}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-6xl px-4 py-8">
+  <router-outlet />
+</main>

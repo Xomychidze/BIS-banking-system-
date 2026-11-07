@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+:root {
+  /* акцент */
+  --mat-sys-primary: light-dark(#0e9f6e, #34d399);
+  --mat-sys-on-primary: light-dark(#ffffff, #04281c);
+  --mat-sys-primary-container: light-dark(#dcf5ea, #123a2c);
+  --mat-sys-on-primary-container: light-dark(#065f46, #a7f3d0);
+
+  /* нейтральные поверхности */
+  --mat-sys-surface: light-dark(#f6f7f9, #0c0f14);
+  --mat-sys-on-surface: light-dark(#14171c, #e8ebef);
+  --mat-sys-on-surface-variant: light-dark(#5b6573, #98a2b0);
+  --mat-sys-surface-container: light-dark(#eceef1, #151a21);
+  --mat-sys-surface-container-high: light-dark(#e4e7ea, #1c222b);
+  --mat-sys-outline-variant: light-dark(#e1e4e8, #262d37);
+
+  /* баннер */
+  --mat-sys-tertiary-container: light-dark(#eceef1, #1a2029);
+  --mat-sys-on-tertiary-container: light-dark(#5b6573, #98a2b0);
+
+  /* статусы */
+  --app-success: #15803d;
+  --app-warning: #b45309;
+  --app-danger: #c62828;
+  --app-radius: 20px;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font-family: 'Inter Variable', system-ui, sans-serif;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400;
+}

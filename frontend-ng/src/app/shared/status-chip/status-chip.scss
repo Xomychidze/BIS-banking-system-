@@ -1,0 +1,23 @@
+.chip {
+  --c: var(--mat-sys-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+
+  &.pending  { --c: light-dark(#b45309, #fbbf24); }
+  &.approved { --c: light-dark(#15803d, #4ade80); }
+  &.rejected { --c: light-dark(#c62828, #f87171); }
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}

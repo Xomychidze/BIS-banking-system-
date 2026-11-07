@@ -1,0 +1,26 @@
+import { Routes } from '@angular/router';
+import { Shell } from './layout/shell/shell';
+import { roleGuard } from './core/auth/role.guard';
+export const routes: Routes = [
+  {
+    path: '',
+    component: Shell,
+    children: [
+      { path: '', pathMatch: 'full', data: { title: 'Home' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
+      { path: 'login', loadComponent: () => import('./features/auth/login/login').then(m => m.Login) },
+      { path: 'transfer', data: { title: 'Transfer' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
+      { path: 'dev/msw', loadComponent: () => import('./features/dev/msw-test/msw-test').then(m => m.MswTest) },
+      {
+          path: 'backoffice',
+          canActivate: [roleGuard(['operator', 'admin'])],
+          loadComponent: () => import('./layout/backoffice-shell/backoffice-shell').then(m => m.BackofficeShell),
+          children: [ /* как было */ 
+          { path: '', pathMatch: 'full', loadComponent: () => import('./features/backoffice/kyc-queue/kyc-queue').then(m => m.KycQueue) },
+          { path: 'clients', data: { title: 'Клиенты' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
+          { path: 'audit', data: { title: 'Аудит' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
+          { path: 'clock', data: { title: 'Демо-часы' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
+        ],
+      },
+    ],
+  },
+];
