@@ -1,0 +1,10 @@
+<h2 mat-dialog-title>{{ app.name }}</h2>
+<mat-dialog-content>
+  <p class="meta">{{ app.email }}</p>
+  <p class="meta">Заявка подана {{ app.submittedAt }}</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Отмена</button>
+  <button mat-stroked-button class="danger" [mat-dialog-close]="'rejected'">Отклонить</button>
+  <button mat-flat-button [mat-dialog-close]="'approved'">Одобрить</button>
+</mat-dialog-actions>

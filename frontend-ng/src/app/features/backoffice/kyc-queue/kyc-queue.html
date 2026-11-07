@@ -1,0 +1,50 @@
+<div class="space-y-6">
+  <div>
+    <h1 class="page-title">Очередь KYC</h1>
+    <p class="subtitle">Заявки клиентов на проверку личности</p>
+  </div>
+
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    @for (s of stats(); track s.label) {
+      <div class="stat" [class]="'stat ' + s.tone">
+        <span class="material-symbols-outlined">{{ s.icon }}</span>
+        <div>
+          <p class="stat-label">{{ s.label }}</p>
+          <p class="stat-value">{{ s.value }}</p>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Клиент</th>
+          <th>Дата</th>
+          <th>Статус</th>
+          <th class="text-right">Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (i of items(); track i.id) {
+          <tr>
+            <td>
+              <div class="name">{{ i.name }}</div>
+              <div class="email">{{ i.email }}</div>
+            </td>
+            <td class="nowrap">{{ i.submittedAt }}</td>
+            <td><app-status-chip [status]="i.status" /></td>
+            <td class="text-right">
+              <button mat-stroked-button [disabled]="i.status !== 'pending'" (click)="review(i)">
+                Рассмотреть
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" class="empty">Заявок нет</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
