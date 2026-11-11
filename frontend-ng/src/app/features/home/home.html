@@ -1,0 +1,70 @@
+@if (!auth.isAuthenticated()) {
+  <section class="guest">
+    <span class="material-symbols-outlined big">account_balance</span>
+    <h1>Добро пожаловать в Bank MVP</h1>
+    <p>Войдите, чтобы увидеть свои счета, или создайте новый аккаунт.</p>
+    <div class="actions">
+      <a mat-flat-button routerLink="/login">Войти</a>
+      <a mat-stroked-button routerLink="/register">Регистрация</a>
+    </div>
+  </section>
+} @else {
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Главная</p>
+      <h1>Здравствуйте{{ firstName() ? ', ' + firstName() : '' }}</h1>
+    </div>
+    @if (!loading() && !error()) {
+      <p class="summary">
+        <b>{{ accounts().length }}</b> счетов · <b>{{ activeCount() }}</b> активных
+      </p>
+    }
+  </header>
+
+  <h2 class="section">Мои счета</h2>
+
+  @if (loading()) {
+    <div class="grid">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="acc skeleton"></div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="state">
+      <span class="material-symbols-outlined">cloud_off</span>
+      <p>{{ error() }}</p>
+      <button mat-stroked-button (click)="load()">Повторить</button>
+    </div>
+  } @else if (accounts().length === 0) {
+    <div class="state">
+      <span class="material-symbols-outlined">wallet</span>
+      <p>У вас пока нет счетов</p>
+    </div>
+  } @else {
+    <div class="grid">
+      @for (a of accounts(); track a.id) {
+        <article class="acc" [attr.data-status]="a.status" [attr.data-cur]="a.currency">
+          <div class="top">
+            <span class="badge">{{ a.currency }}</span>
+            <div class="name">
+              <b>{{ CURRENCY_NAME[a.currency] }}</b>
+              <small>•••• {{ a.id.slice(-4) }}</small>
+            </div>
+            <span class="chip" [attr.data-status]="a.status">
+              <span class="material-symbols-outlined">{{ STATUS[a.status].icon }}</span>
+              {{ STATUS[a.status].label }}
+            </span>
+          </div>
+
+          <div class="balance">{{ formatMoney(a.balance.amount_minor, a.balance.currency) }}</div>
+
+          @if (a.status === 'frozen') {
+            <p class="note">Операции по счёту приостановлены</p>
+          } @else if (a.created_at) {
+            <p class="note">Открыт {{ a.created_at | date: 'dd.MM.yyyy' }}</p>
+          }
+        </article>
+      }
+    </div>
+  }
+}

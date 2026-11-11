@@ -24,7 +24,13 @@ const roleFromAuth = (req: Request): Role | null => {
   return (m?.[1] as Role) ?? null;
 };
 
-const problem = (status: number, code: string, title: string, detail?: string) =>
+const problem = (
+  status: number,
+  code: string,
+  title: string,
+  detail?: string,
+  errors?: { field: string; message: string }[],
+) =>
   HttpResponse.json(
     {
       type: 'about:blank',
@@ -32,6 +38,7 @@ const problem = (status: number, code: string, title: string, detail?: string) =
       status,
       detail,
       code,
+      errors,
       correlation_id: crypto.randomUUID(),
     },
     {
@@ -40,8 +47,46 @@ const problem = (status: number, code: string, title: string, detail?: string) =
     },
   );
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TAKEN_EMAILS = ['taken@example.com'];
+
 export const handlers = [
   // ---------- auth ----------
+  http.post('/api/v1/auth/register', async ({ request }) => {
+    const body = (await request.json()) as {
+      email?: string;
+      password?: string;
+      full_name?: string;
+    };
+    const errors: { field: string; message: string }[] = [];
+
+    if (!body.email || !EMAIL_RE.test(body.email)) {
+      errors.push({ field: 'email', message: 'Введите корректный email' });
+    } else if (TAKEN_EMAILS.includes(body.email.toLowerCase())) {
+      errors.push({ field: 'email', message: 'Этот email уже зарегистрирован' });
+    }
+    if (!body.password || body.password.length < 10) {
+      errors.push({ field: 'password', message: 'Пароль должен быть не короче 10 символов' });
+    }
+    if (!body.full_name?.trim()) {
+      errors.push({ field: 'full_name', message: 'Укажите ФИО' });
+    }
+    if (errors.length) {
+      return problem(422, 'validation_error', 'Validation error', 'Проверьте введённые данные', errors);
+    }
+
+    return HttpResponse.json(
+      {
+        id: crypto.randomUUID(),
+        email: body.email,
+        full_name: body.full_name,
+        role: 'client',
+        kyc_status: 'none',
+      },
+      { status: 201 },
+    );
+  }),
+  //###
   http.post('/api/v1/auth/login', async ({ request }) => {
     const body = (await request.json()) as { email: string; password: string };
     if (!body.email || !body.password) {

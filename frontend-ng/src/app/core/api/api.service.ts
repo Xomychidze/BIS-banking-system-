@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
-import type { Account, AccessToken, LoginRequest, Transfer, TransferRequest, User } from './models';
+import type { Account, AccessToken, LoginRequest, RegisterRequest, Transfer, TransferRequest, User } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -10,6 +10,10 @@ export class ApiService {
 
   login(body: LoginRequest) {
     return this.http.post<AccessToken>(`${this.base}/auth/login`, body);
+  }
+
+  register(body: RegisterRequest) {
+    return this.http.post<User>(`${this.base}/auth/register`, body);
   }
 
   accounts() {
