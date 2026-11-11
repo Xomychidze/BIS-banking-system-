@@ -26,6 +26,7 @@
         </button>
       } @else {
         <a routerLink="/login" class="nav-link">Войти</a>
+        <a routerLink="/register" class="nav-link">Регистрация</a>
       }
       <button class="icon-btn" (click)="toggleTheme()" aria-label="Сменить тему">
         <span class="material-symbols-outlined">{{ dark() ? 'light_mode' : 'dark_mode' }}</span>

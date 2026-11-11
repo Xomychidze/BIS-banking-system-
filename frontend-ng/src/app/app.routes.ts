@@ -6,7 +6,8 @@ export const routes: Routes = [
     path: '',
     component: Shell,
     children: [
-      { path: '', pathMatch: 'full', data: { title: 'Home' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
+      { path: '', pathMatch: 'full', loadComponent: () => import('./features/home/home').then(m => m.Home) },
+      { path: 'register', loadComponent: () => import('./features/auth/register/register').then(m => m.Register) },
       { path: 'login', loadComponent: () => import('./features/auth/login/login').then(m => m.Login) },
       { path: 'transfer', data: { title: 'Transfer' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
       { path: 'dev/msw', loadComponent: () => import('./features/dev/msw-test/msw-test').then(m => m.MswTest) },
