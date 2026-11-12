@@ -1,0 +1,18 @@
+# Только Postgres для разработки (удобно на Windows). Backend и frontend запускаются как обычно.
+# Старт:  docker compose up -d db   затем   bash scripts/init_db.sh   затем   bash scripts/migrate.sh
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${PG_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${PG_SUPERPASSWORD:-postgres}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_SUPERUSER:-postgres}"]
+      interval: 5s
+      retries: 10
+volumes:
+  pgdata:
