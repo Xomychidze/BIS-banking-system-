@@ -157,6 +157,35 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Transfer' }
         '404': { $ref: '#/components/responses/Problem' }
+  /fx/rates:
+    get:
+      tags: [fx]
+      summary: Текущие курсы валют
+      responses:
+        '200':
+          description: Список курсов
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FxRateList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /fx/convert:
+    post:
+      tags: [fx]
+      summary: Конвертация суммы (расчёт, без списания). Прямой курс или через KZT, округление half-even
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FxConvertRequest' }
+      responses:
+        '200':
+          description: Результат конвертации
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FxConvertResult' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
@@ -203,6 +232,7 @@ components:
             - forbidden
             - account_not_found
             - transfer_not_found
+            - fx_rate_not_found
             - insufficient_funds
             - currency_mismatch
             - kyc_required
@@ -292,3 +322,32 @@ components:
         amount: { $ref: '#/components/schemas/Money' }
         status: { type: string, enum: [completed, flagged, rejected] }
         created_at: { type: string, format: date-time }
+    FxRate:
+      type: object
+      required: [from_currency, to_currency, rate_scaled, scale, updated_at]
+      properties:
+        from_currency: { type: string, enum: [KZT, USD, EUR] }
+        to_currency: { type: string, enum: [KZT, USD, EUR] }
+        rate_scaled: { type: integer, format: int64, description: "курс = rate_scaled / scale" }
+        scale: { type: integer, example: 1000000 }
+        updated_at: { type: string, format: date-time }
+    FxRateList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/FxRate' }
+    FxConvertRequest:
+      type: object
+      required: [amount, to_currency]
+      properties:
+        amount: { $ref: '#/components/schemas/Money' }
+        to_currency: { type: string, enum: [KZT, USD, EUR] }
+    FxConvertResult:
+      type: object
+      required: [from, to, via_kzt]
+      properties:
+        from: { $ref: '#/components/schemas/Money' }
+        to: { $ref: '#/components/schemas/Money' }
+        via_kzt: { type: boolean, description: "true, если прямого курса нет и считали через KZT" }

@@ -33,3 +33,18 @@ staticfiles/
 .vscode/
 .DS_Store
 *.egg-info/
+
+# Angular
+.angular/
+frontend-ng/.angular/
+coverage/
+
+# Postgres и локальные дампы
+pgdata/
+*.bak
+*.dump
+
+# Windows и прочее
+Thumbs.db
+desktop.ini
+*.zip
