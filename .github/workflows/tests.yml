@@ -28,4 +28,6 @@ jobs:
           python -m pip install --no-deps -e ./libs/py-common
 
       - name: Run tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}/services/bank
         run: python -m pytest all_tests/ -v
