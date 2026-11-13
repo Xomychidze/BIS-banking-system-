@@ -9,11 +9,24 @@
     </div>
   </section>
 } @else {
-  <header class="hero">
-    <div>
-      <p class="eyebrow">Главная</p>
-      <h1>Здравствуйте{{ firstName() ? ', ' + firstName() : '' }}</h1>
+    <header class="hero">
+    <span class="slash"></span>
+    <div class="text">
+      <h1>Здравствуйте{{ firstName() ? ', ' + firstName() : '' }}!</h1>
+      <p class="sub">Пусть сегодня будет продуктивный день 💚</p>
     </div>
+
+    <svg class="mark" viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="markGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#7ef0b8" />
+          <stop offset="1" stop-color="#046b45" />
+        </linearGradient>
+      </defs>
+      <path d="M100 10 L180 100 L100 190 L20 100 Z" fill="url(#markGrad)" />
+      <path d="M100 48 L142 100 L100 152 L58 100 Z" fill="#04281c" opacity=".55" />
+    </svg>
+
     @if (!loading() && !error()) {
       <p class="summary">
         <b>{{ accounts().length }}</b> счетов · <b>{{ activeCount() }}</b> активных
@@ -65,6 +78,52 @@
           }
         </article>
       }
+    </div>
+
+    <div class="quick">
+      @for (q of quick; track q.label) {
+        <a class="q" [routerLink]="q.to">
+          <span class="qi" [class.gray]="q.gray">
+            <span class="material-symbols-outlined">{{ q.icon }}</span>
+          </span>
+          <span class="ql">{{ q.label }}</span>
+        </a>
+      }
+    </div>
+
+    <div class="bottom">
+      <section class="ops">
+        <div class="ops-head">
+          <h2>Последние операции</h2>
+          <a routerLink="/payments">Все операции <span class="material-symbols-outlined">arrow_forward</span></a>
+        </div>
+
+        @for (o of ops(); track o.id) {
+          <div class="op">
+            <span class="oi" [attr.data-color]="KIND[o.kind].color">
+              <span class="material-symbols-outlined">{{ KIND[o.kind].icon }}</span>
+            </span>
+            <div class="od">
+              <b>{{ o.description }}</b>
+              <small>{{ o.created_at | date: 'dd.MM.yyyy, HH:mm' }}</small>
+            </div>
+            <b class="sum" [class.in]="!KIND[o.kind].out">{{ signed(o) }}</b>
+          </div>
+        } @empty {
+          <p class="empty">Операций пока нет</p>
+        }
+      </section>
+
+      <section class="deposit">
+        <div class="dtext">
+          <h2>Откройте депозит онлайн</h2>
+          <p>Высокие ставки<br />и удобные условия</p>
+          <a class="btn" routerLink="/deposits">
+            Подробнее <span class="material-symbols-outlined">arrow_forward</span>
+          </a>
+        </div>
+        <span class="material-symbols-outlined pct" aria-hidden="true">percent</span>
+      </section>
     </div>
   }
 }

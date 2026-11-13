@@ -75,6 +75,10 @@ export const handlers = [
       return problem(422, 'validation_error', 'Validation error', 'Проверьте введённые данные', errors);
     }
 
+    const users = JSON.parse(localStorage.getItem('mock_users') ?? '{}');
+    users[body.email!.toLowerCase()] = body.full_name;
+    localStorage.setItem('mock_users', JSON.stringify(users));
+
     return HttpResponse.json(
       {
         id: crypto.randomUUID(),
@@ -110,10 +114,13 @@ export const handlers = [
     const role = roleFromAuth(request);
     if (!role) return problem(401, 'unauthorized', 'Unauthorized');
     const s = readSession();
+    const email = s?.email ?? `${role}@example.com`;
+    const users = JSON.parse(localStorage.getItem('mock_users') ?? '{}');
+    const name = users[email.toLowerCase()] ?? (role === 'operator' ? 'Оператор' : email.split('@')[0]);
     return HttpResponse.json({
       id: '44444444-4444-4444-8444-444444444444',
-      email: s?.email ?? `${role}@example.com`,
-      full_name: role === 'operator' ? 'Оператор' : 'Клиент',
+      email,
+      full_name: name,
       role,
       kyc_status: role === 'client' ? 'approved' : 'none',
     });
@@ -150,6 +157,26 @@ export const handlers = [
           status: 'frozen',
           created_at: '2026-03-10T09:00:00Z',
         },
+      ],
+    });
+  }),
+
+  http.get('/api/v1/accounts/:id/statement', ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    return HttpResponse.json({
+      items: [
+        { id: crypto.randomUUID(), created_at: '2026-04-14T16:20:00Z', kind: 'transfer_out',
+          amount: { amount_minor: 5_000_000, currency: 'KZT' },
+          balance_after: { amount_minor: 150_000_000, currency: 'KZT' },
+          description: 'Перевод на карту •••• 1234' },
+        { id: crypto.randomUUID(), created_at: '2026-04-13T12:30:00Z', kind: 'fee',
+          amount: { amount_minor: 200_000, currency: 'KZT' },
+          balance_after: { amount_minor: 155_000_000, currency: 'KZT' },
+          description: 'Оплата мобильной связи' },
+        { id: crypto.randomUUID(), created_at: '2026-04-12T18:10:00Z', kind: 'transfer_in',
+          amount: { amount_minor: 10_000_000, currency: 'KZT' },
+          balance_after: { amount_minor: 155_200_000, currency: 'KZT' },
+          description: 'Пополнение счёта' },
       ],
     });
   }),

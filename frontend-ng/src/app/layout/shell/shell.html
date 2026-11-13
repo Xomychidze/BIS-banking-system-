@@ -1,40 +1,74 @@
-<div class="banner">Demo system · No real money</div>
+@if (auth.isAuthenticated()) {
+  <div class="app">
+    <aside class="sidebar">
+      <a routerLink="/" class="brand">
+        <span class="logo">N</span>
+        <span>NurBank</span>
+      </a>
 
-<header class="topbar">
-  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-    <a routerLink="/" class="brand">
-      <span class="logo">B</span>
-      <span class="hidden sm:inline">NurBank</span>
-    </a>
+      <nav>
+        @for (l of links(); track l.to) {
+          <a
+            [routerLink]="l.to"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: l.exact }"
+            class="nav-link"
+          >
+            <span class="material-symbols-outlined">{{ l.icon }}</span>{{ l.label }}
+          </a>
+        }
+      </nav>
 
-    <nav class="flex gap-1 overflow-x-auto">
-      @for (l of links(); track l.to) {
-        <a
-          [routerLink]="l.to"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: l.exact }"
-          class="nav-link"
-        >{{ l.label }}</a>
-      }
-    </nav>
+      <a routerLink="/services" class="promo">
+        <span>Больше возможностей с NurBank</span>
+        <span class="material-symbols-outlined">arrow_forward</span>
+      </a>
+    </aside>
 
-    <div class="flex items-center gap-2">
-      @if (auth.user(); as u) {
-        <span class="user">{{ u.email }}</span>
-        <button class="icon-btn" (click)="logout()" aria-label="Выйти">
-          <span class="material-symbols-outlined">logout</span>
+    <div class="content">
+      <header class="topbar">
+        <label class="search">
+          <span class="material-symbols-outlined">search</span>
+          <input placeholder="Поиск по продуктам и услугам…" />
+        </label>
+
+        <button class="bell" aria-label="Уведомления">
+          <span class="material-symbols-outlined">notifications</span>
+          <i class="dot"></i>
         </button>
-      } @else {
-        <a routerLink="/login" class="nav-link">Войти</a>
-        <a routerLink="/register" class="nav-link">Регистрация</a>
-      }
-      <button class="icon-btn" (click)="toggleTheme()" aria-label="Сменить тему">
-        <span class="material-symbols-outlined">{{ dark() ? 'light_mode' : 'dark_mode' }}</span>
-      </button>
+
+        <div class="user-wrap">
+          <button class="user" (click)="menuOpen.set(!menuOpen())" aria-label="Меню пользователя">
+            <span class="avatar">{{ initials() }}</span>
+            <span class="uname">{{ shortName() }}</span>
+            <span class="material-symbols-outlined chevron">expand_more</span>
+          </button>
+
+          @if (menuOpen()) {
+            <div class="overlay" (click)="menuOpen.set(false)"></div>
+            <div class="menu">
+              <div class="menu-email">{{ auth.user()?.email }}</div>
+              <button (click)="toggleTheme(); menuOpen.set(false)">
+                <span class="material-symbols-outlined">{{ dark() ? 'light_mode' : 'dark_mode' }}</span>
+                {{ dark() ? 'Светлая тема' : 'Тёмная тема' }}
+              </button>
+              <button (click)="menuOpen.set(false); logout()">
+                <span class="material-symbols-outlined">logout</span>Выйти
+              </button>
+            </div>
+          }
+        </div>
+      </header>
+
+      <main><router-outlet /></main>
     </div>
   </div>
-</header>
-
-<main class="mx-auto max-w-6xl px-4 py-8">
-  <router-outlet />
-</main>
+} @else {
+  <header class="guest-bar">
+    <a routerLink="/" class="brand"><span class="logo">N</span><span>NurBank</span></a>
+    <span class="spacer"></span>
+    <a routerLink="/login" class="nav-link">Войти</a>
+    <a routerLink="/register" class="nav-link">Регистрация</a>
+  </header>
+  <main class="guest-main"><router-outlet /></main>
+}
