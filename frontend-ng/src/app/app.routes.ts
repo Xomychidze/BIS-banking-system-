@@ -10,6 +10,9 @@ export const routes: Routes = [
       { path: 'register', loadComponent: () => import('./features/auth/register/register').then(m => m.Register) },
       { path: 'login', loadComponent: () => import('./features/auth/login/login').then(m => m.Login) },
       { path: 'transfer', data: { title: 'Transfer' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
+      ...['payments:Платежи', 'cards:Карты', 'loans:Кредиты', 'deposits:Депозиты', 'investments:Инвестиции', 'services:Сервисы', 'settings:Настройки'].map(item => {
+      const [path, title] = item.split(':');
+      return { path, data: { title }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) };}),
       { path: 'dev/msw', loadComponent: () => import('./features/dev/msw-test/msw-test').then(m => m.MswTest) },
       {
           path: 'backoffice',

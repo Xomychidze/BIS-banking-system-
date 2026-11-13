@@ -4,9 +4,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api/api.service';
 import { errorMessage } from '../../core/api/errors';
-import type { Account } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { formatMoney } from '../../shared/format-money';
+import type { Account, StatementEntry } from '../../core/api/models';
 
 const STATUS: Record<Account['status'], { label: string; icon: string }> = {
   active: { label: 'Активен', icon: 'check_circle' },
@@ -34,6 +34,32 @@ export class Home implements OnInit {
   protected readonly STATUS = STATUS;
   protected readonly CURRENCY_NAME = CURRENCY_NAME;
 
+  protected readonly quick = [
+    { icon: 'swap_horiz', label: 'Перевод по номеру телефона', to: '/transfer', gray: false },
+    { icon: 'credit_card', label: 'Пополнить карту', to: '/cards', gray: false },
+    { icon: 'qr_code_scanner', label: 'Оплата по QR', to: '/payments', gray: false },
+    { icon: 'smartphone', label: 'Мобильная связь', to: '/payments', gray: false },
+    { icon: 'home', label: 'Коммунальные платежи', to: '/payments', gray: false },
+    { icon: 'grid_view', label: 'Ещё', to: '/services', gray: true },
+  ];
+
+  protected readonly KIND: Record<StatementEntry['kind'], { icon: string; out: boolean; color: string }> = {
+    transfer_in: { icon: 'add', out: false, color: 'green' },
+    transfer_out: { icon: 'swap_horiz', out: true, color: 'dark' },
+    fx: { icon: 'currency_exchange', out: false, color: 'green' },
+    interest: { icon: 'percent', out: false, color: 'green' },
+    fee: { icon: 'smartphone', out: true, color: 'blue' },
+    reversal: { icon: 'undo', out: false, color: 'green' },
+  };
+
+  ops = signal<StatementEntry[]>([]);
+
+  /** −50 000 ₸ / +100 000 ₸ */
+  signed(e: StatementEntry) {
+    const txt = formatMoney(Math.abs(e.amount.amount_minor), e.amount.currency).replace(',00', '');
+    return (this.KIND[e.kind].out ? '−' : '+') + txt;
+  }
+
   accounts = signal<Account[]>([]);
   loading = signal(true);
   error = signal<string | null>(null);
@@ -58,6 +84,12 @@ export class Home implements OnInit {
     this.api.accounts().subscribe({
       next: items => {
         this.accounts.set(items);
+          if (items[0]) {
+            this.api.statement(items[0].id).subscribe({
+              next: p => this.ops.set(p.items),
+              error: () => this.ops.set([]),
+          });
+        }
         this.loading.set(false);
       },
       error: e => {

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
-import type { Account, AccessToken, LoginRequest, RegisterRequest, Transfer, TransferRequest, User } from './models';
+import type { Account, AccessToken, LoginRequest, RegisterRequest, StatementPage, Transfer, TransferRequest, User } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -20,6 +20,10 @@ export class ApiService {
     return this.http
       .get<{ items: Account[] }>(`${this.base}/accounts`)
       .pipe(map(r => r.items));
+  }
+
+  statement(accountId: string, limit = 3) {
+    return this.http.get<StatementPage>(`${this.base}/accounts/${accountId}/statement`, { params: { limit } });
   }
 
   transfer(body: TransferRequest, idempotencyKey: string = crypto.randomUUID()) {

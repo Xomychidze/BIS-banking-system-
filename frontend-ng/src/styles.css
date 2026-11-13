@@ -24,6 +24,7 @@
   --app-warning: #b45309;
   --app-danger: #c62828;
   --app-radius: 20px;
+  --app-green-grad: linear-gradient(135deg, #0f2a20 0%, #0d4a31 100%);
 }
 
 body {
