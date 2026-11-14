@@ -1,23 +1,212 @@
-.wrap { display: grid; place-items: center; padding: 32px 0; }
+/* ---------- Страница (под шапкой Shell, у шапки z-index выше) ---------- */
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 1fr minmax(380px, 540px);
+  align-items: center;
+  gap: 48px;
+  padding: 96px 5vw 40px;
+  background: none;
+}
 
+/* фон не должен занимать ячейку сетки */
+app-auth-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* места в сетке заданы явно: слева текст, справа карточка */
+.hero { grid-column: 1; grid-row: 1; }
+.card { grid-column: 2; grid-row: 1; }
+
+.hero, .card { position: relative; z-index: 1; }
+
+/* ---------- Левая часть ---------- */
+.hero {
+  align-self: start;
+  margin-top: clamp(16px, 6vh, 72px);
+  max-width: 640px;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: clamp(36px, 3.8vw, 60px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--mat-sys-on-surface);
+
+  .accent { color: var(--mat-sys-primary); }
+  .bang { color: var(--mat-sys-on-surface-variant); }
+}
+
+.hero-sub {
+  margin: 20px 0 32px;
+  font-size: clamp(16px, 1.5vw, 22px);
+  line-height: 1.5;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.features {
+  display: flex;
+  flex-wrap: wrap;                 /* на узких экранах перенесётся */
+  gap: 20px 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .ico {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--mat-sys-surface-container);
+    border: 1px solid var(--mat-sys-outline-variant);
+    color: var(--mat-sys-primary);
+
+    .material-symbols-outlined {
+      font-size: 24px;
+      font-variation-settings: 'FILL' 1, 'wght' 500;
+    }
+  }
+}
+
+/* ---------- Карточка (в стиле карточек дашборда) ---------- */
 .card {
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 100%;
-  max-width: 400px;
-  padding: 32px;
-  border-radius: 24px;
-  background: var(--mat-sys-surface-container);
+  padding: 48px 44px 36px;
+  border-radius: 28px;
+  background: light-dark(rgb(255 255 255 / .78), rgb(21 26 33 / .72));
   border: 1px solid var(--mat-sys-outline-variant);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 30px 80px -30px light-dark(rgb(0 0 0 / .18), rgb(0 0 0 / .6));
 }
 
-h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
-.sub { margin: 0 0 16px; font-size: 14px; color: var(--mat-sys-on-surface-variant); }
-.error { margin: 0; font-size: 14px; color: light-dark(#c62828, #f87171); }
-.hint { margin: 12px 0 0; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
-code { font-size: 12px; }
-button[type='submit'] { height: 48px; margin-top: 8px; }
+h1 { margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -0.02em; color: var(--mat-sys-on-surface); }
+.sub { margin: 0 0 24px; font-size: 15px; color: var(--mat-sys-on-surface-variant); }
 
-.switch { margin: 12px 0 0; text-align: center; font-size: 14px; color: var(--mat-sys-on-surface-variant); }
-.switch a { color: var(--mat-sys-primary); font-weight: 500; text-decoration: none; }
+/* ---------- Поля ---------- */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 20px;
+  margin-top: 8px;
+  border-radius: 18px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+  transition: border-color .15s, box-shadow .15s;
+
+  &:focus-within {
+    border-color: var(--mat-sys-primary);
+    box-shadow: 0 0 0 3px light-dark(rgb(14 159 110 / .18), rgb(52 211 153 / .15));
+  }
+  &.invalid { border-color: light-dark(#c62828, #f87171); }
+
+  .material-symbols-outlined { font-size: 22px; }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font: inherit;
+    font-size: 16px;
+    color: var(--mat-sys-on-surface);
+    &::placeholder { color: var(--mat-sys-on-surface-variant); }
+  }
+}
+
+.eye {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  &:hover { color: var(--mat-sys-on-surface); }
+}
+
+.field-error { margin: 2px 4px 0; font-size: 13px; color: light-dark(#c62828, #f87171); }
+.error { margin: 8px 0 0; font-size: 14px; color: light-dark(#c62828, #f87171); }
+
+/* ---------- Кнопка ---------- */
+.submit {
+  height: 60px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2dd68f, #7df0a5);
+  color: #04281c;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter .15s, transform .15s, box-shadow .15s;
+
+  &:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 10px 30px -8px rgb(52 211 153 / .5); }
+  &:active:not(:disabled) { transform: translateY(1px); }
+  &:disabled { opacity: .6; cursor: default; }
+}
+
+.switch { margin: 16px 0 0; text-align: center; font-size: 15px; color: var(--mat-sys-on-surface); }
+.switch a { color: var(--mat-sys-primary); font-weight: 600; text-decoration: none; }
+.switch a:hover { text-decoration: underline; }
+
+/* ---------- «или» + Google ---------- */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0 8px;
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+  &::before, &::after { content: ''; flex: 1; height: 1px; background: var(--mat-sys-outline-variant); }
+}
+
+.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 56px;
+  border: 1px solid var(--mat-sys-on-surface-variant);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s;
+  &:hover { background: var(--mat-sys-surface-container-high); }
+}
+
+.hint { margin: 16px 0 0; text-align: center; font-size: 12px; line-height: 1.5; color: var(--mat-sys-on-surface-variant); }
+code { font-size: 12px; }
+
+/* ---------- Мобильные ---------- */
+@media (max-width: 900px) {
+  .page { grid-template-columns: 1fr; padding: 88px 16px 24px; }
+  .hero { display: none; }
+  .card { grid-column: 1; padding: 32px 24px 28px; margin: 0 auto; max-width: 480px; }
+}

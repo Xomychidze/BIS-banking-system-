@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { MatDialog } from '@angular/material/dialog';
 
 @Component({
   selector: 'app-shell',
@@ -11,6 +12,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class Shell {
   auth = inject(AuthService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   links = computed(() => {
     const role = this.auth.role();
@@ -55,6 +57,16 @@ export class Shell {
     document.documentElement.style.colorScheme = 'dark';
   }
 
+  async openCalculator() {
+    const { CalculatorDialog } = await import('../../features/calculator/calculator-dialog');
+    this.dialog.open(CalculatorDialog, { width: '580px', maxWidth: '95vw', autoFocus: false });
+  }
+
+  async openRates() {
+    const { RatesDialog } = await import('../../features/rates/rates-dialog');
+    this.dialog.open(RatesDialog, { width: '580px', maxWidth: '95vw', autoFocus: false });
+  }
+  
   logout() {
     this.auth.logout().subscribe(() => this.router.navigateByUrl('/login'));
   }

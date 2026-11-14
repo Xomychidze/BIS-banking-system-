@@ -49,7 +49,93 @@
 }
 
 
-.guest-bar { display: flex; align-items: center; gap: 8px; padding: 16px 24px; }
+.guest-bar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  padding: 24px 5vw;
+}
+
+.guest-brand {
+  padding: 0;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.brand-img {
+  display: block;
+  height: 44px;
+  width: auto;
+}
+
+.guest-nav { display: flex; align-items: center; gap: 36px; }
+
+.guest-link {
+  position: relative;
+  padding: 8px 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+  text-decoration: none;
+  transition: color .15s;
+
+  &:hover, &.active { color: var(--mat-sys-on-surface); }
+  &.active::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -2px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--mat-sys-primary);
+    box-shadow: 0 0 10px light-dark(rgb(14 159 110 / .5), rgb(52 211 153 / .7));
+  }
+}
+
+.theme-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  cursor: pointer;
+  transition: background .15s;
+  &:hover { background: var(--mat-sys-surface-container-high); }
+}
+
+.guest-tools { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+
+.tool-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+
+  .material-symbols-outlined { font-size: 20px; color: var(--mat-sys-primary); }
+  &:hover { background: var(--mat-sys-surface-container-high); border-color: var(--mat-sys-primary); }
+}
+
+@media (max-width: 700px) {
+  .tool-btn .lbl { display: none; }
+  .tool-btn { padding: 0; width: 44px; justify-content: center; }
+}
+
 .spacer { flex: 1; }
 .guest-main { max-width: 72rem; margin: 0 auto; padding: 24px; }
 

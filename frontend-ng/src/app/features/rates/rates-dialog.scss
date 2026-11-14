@@ -1,0 +1,84 @@
+.dlg { display: flex; flex-direction: column; gap: 16px; padding: 24px 28px 20px; color: var(--mat-sys-on-surface); }
+
+.head { display: flex; align-items: center; justify-content: space-between; }
+h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.close {
+  display: grid; place-items: center; width: 40px; height: 40px;
+  border: 0; border-radius: 50%; background: transparent; color: var(--mat-sys-on-surface-variant); cursor: pointer;
+  &:hover { background: var(--mat-sys-surface-container-high); }
+}
+
+/* вкладки */
+.seg {
+  display: flex; gap: 4px; padding: 4px;
+  border-radius: 999px; background: var(--mat-sys-surface-container);
+  border: 1px solid var(--mat-sys-outline-variant);
+
+  button {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; border: 0; border-radius: 999px; background: transparent;
+    color: var(--mat-sys-on-surface-variant); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+    transition: background .15s, color .15s;
+    .material-symbols-outlined { font-size: 20px; }
+    &:hover { color: var(--mat-sys-on-surface); }
+    &.on { background: linear-gradient(90deg, #2dd68f, #7df0a5); color: #04281c; font-weight: 600; }
+  }
+}
+
+.hint {
+  display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px;
+  border-radius: 14px; font-size: 14px; line-height: 1.45;
+  color: var(--mat-sys-on-surface-variant);
+  background: light-dark(rgb(16 185 129 / .10), rgb(52 211 153 / .08));
+  .material-symbols-outlined { font-size: 20px; color: var(--mat-sys-primary); }
+}
+
+/* конвертер */
+.conv { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+label { font-size: 14px; color: var(--mat-sys-on-surface-variant); }
+.inp {
+  display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px;
+  border-radius: 14px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant);
+  &:focus-within { border-color: var(--mat-sys-primary); }
+  input {
+    width: 130px; border: 0; outline: 0; background: none; text-align: right;
+    font: inherit; font-size: 16px; font-weight: 600; color: var(--mat-sys-on-surface);
+    &::-webkit-outer-spin-button, &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    -moz-appearance: textfield;
+  }
+  span { font-size: 13px; color: var(--mat-sys-on-surface-variant); }
+}
+
+/* таблица курсов */
+.rates {
+  margin: 0; padding: 0; list-style: none;
+  border: 1px solid var(--mat-sys-outline-variant); border-radius: 18px; overflow: hidden;
+
+  li {
+    display: grid; grid-template-columns: 1.6fr 1fr 1fr; align-items: center; gap: 12px;
+    padding: 14px 16px; font-size: 15px;
+    & + li { border-top: 1px solid var(--mat-sys-outline-variant); }
+  }
+  .th {
+    padding: 10px 16px; font-size: 12px; letter-spacing: .02em; text-transform: uppercase;
+    color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container);
+  }
+  .r { text-align: right; }
+  .cur { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .badge {
+    display: grid; place-items: center; flex: none; width: 48px; height: 36px; border-radius: 10px;
+    font-size: 12px; font-weight: 700; letter-spacing: .02em;
+    color: var(--mat-sys-primary); background: var(--mat-sys-surface-container);
+  }
+  .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rate { font-weight: 600; }
+  .get { font-weight: 700; color: var(--mat-sys-primary); }
+}
+
+.note { margin: 0; font-size: 12px; text-align: center; color: var(--mat-sys-on-surface-variant); }
+
+@media (max-width: 520px) {
+  .rates li { grid-template-columns: 1fr 1fr; }
+  .rates .th span:nth-child(2), .rates li .rate { display: none; }  /* на телефоне оставляем валюту и «получите» */
+  .conv { flex-direction: column; align-items: stretch; }
+}

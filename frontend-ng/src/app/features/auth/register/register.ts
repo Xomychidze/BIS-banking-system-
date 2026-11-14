@@ -14,6 +14,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/api/api.service';
 import { errorMessage, problemOf } from '../../../core/api/errors';
+import { AuthBg } from '../../../shared/auth-bg/auth-bg';
 
 type Field = 'fullName' | 'email' | 'password';
 
@@ -25,7 +26,7 @@ const STRENGTH = ['', 'Слабый', 'Средний', 'Надёжный'];
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, AuthBg],
   templateUrl: './register.html',
   styleUrl: './register.scss',
 })

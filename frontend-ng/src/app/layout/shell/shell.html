@@ -2,7 +2,7 @@
   <div class="app">
     <aside class="sidebar">
       <a routerLink="/" class="brand">
-        <span class="logo">N</span>
+        <img src="/images/logo.png" class="brand-img" alt="" />
         <span>NurBank</span>
       </a>
 
@@ -65,10 +65,32 @@
   </div>
 } @else {
   <header class="guest-bar">
-    <a routerLink="/" class="brand"><span class="logo">N</span><span>NurBank</span></a>
-    <span class="spacer"></span>
-    <a routerLink="/login" class="nav-link">Войти</a>
-    <a routerLink="/register" class="nav-link">Регистрация</a>
+    <a routerLink="/" class="brand guest-brand">
+      <img src="/images/logo.png" class="brand-img" alt="" />
+      <span>NurBank</span>
+    </a>
+
+    <nav class="guest-nav">
+    <a routerLink="/login" routerLinkActive="active" class="guest-link">Войти</a>
+    <a routerLink="/register" routerLinkActive="active" class="guest-link">Регистрация</a>
+    </nav>
+
+    <div class="guest-tools">
+      <button type="button" class="tool-btn" (click)="openCalculator()">
+        <span class="material-symbols-outlined">calculate</span>
+        <span class="lbl">Калькулятор</span>
+      </button>
+
+      <button type="button" class="tool-btn" (click)="openRates()">
+        <span class="material-symbols-outlined">currency_exchange</span>
+        <span class="lbl">Курсы валют</span>
+      </button>
+
+      <button type="button" class="theme-btn" (click)="toggleTheme()"
+              [attr.aria-label]="dark() ? 'Светлая тема' : 'Тёмная тема'">
+        <span class="material-symbols-outlined">{{ dark() ? 'light_mode' : 'dark_mode' }}</span>
+      </button>
+    </div>
   </header>
   <main class="guest-main"><router-outlet /></main>
 }

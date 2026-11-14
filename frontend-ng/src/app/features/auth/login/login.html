@@ -1,34 +1,92 @@
-<div class="wrap">
-  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+<div class="page">
+  <div class="page">
+  <!-- ДЕКОР: волна + звёзды -->
+  <div class="page">
+  <app-auth-bg />
+  <section class="hero"> … </section>
+
+  <!-- дальше как было: <section class="hero"> ... и <form class="card"> ... -->
+    <!-- ЛЕВАЯ ЧАСТЬ -->
+  <section class="hero">
+    <h2 class="hero-title">
+      Добро пожаловать<br />
+      в <span class="accent">NurBank</span><span class="bang">!</span>
+    </h2>
+
+    <p class="hero-sub">
+      Ваш надежный интернет-банк<br />
+      для удобного управления финансами.
+    </p>
+
+    <ul class="features">
+      <li>
+        <span class="ico"><span class="material-symbols-outlined">verified_user</span></span>
+        <span>Безопасно<br />и надежно</span>
+      </li>
+      <li>
+        <span class="ico"><span class="material-symbols-outlined">bolt</span></span>
+        <span>Быстро<br />и удобно</span>
+      </li>
+      <li>
+        <span class="ico"><span class="material-symbols-outlined">devices</span></span>
+        <span>Доступно<br />на любом устройстве</span>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ПРАВАЯ ЧАСТЬ: карточка входа -->
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <h1>Вход</h1>
     <p class="sub">Демо-система. Реальных денег нет.</p>
 
-    <mat-form-field appearance="outline">
-      <mat-label>Email</mat-label>
-      <input matInput type="email" formControlName="email" autocomplete="username" />
-      @if (form.controls.email.touched && form.controls.email.invalid) {
-        <mat-error>Введите корректный email</mat-error>
-      }
-    </mat-form-field>
+    <!-- Email -->
+    <div class="field" [class.invalid]="form.controls.email.touched && form.controls.email.invalid">
+      <span class="material-symbols-outlined">mail</span>
+      <input type="email" formControlName="email" placeholder="Email*" autocomplete="username" />
+    </div>
+    @if (form.controls.email.touched && form.controls.email.invalid) {
+      <p class="field-error">Введите корректный email</p>
+    }
 
-    <mat-form-field appearance="outline">
-      <mat-label>Пароль</mat-label>
-      <input matInput type="password" formControlName="password" autocomplete="current-password" />
-      @if (form.controls.password.touched && form.controls.password.invalid) {
-        <mat-error>Введите пароль</mat-error>
-      }
-    </mat-form-field>
+    <!-- Пароль -->
+    <div class="field" [class.invalid]="form.controls.password.touched && form.controls.password.invalid">
+      <span class="material-symbols-outlined">lock</span>
+      <input
+        [type]="showPassword() ? 'text' : 'password'"
+        formControlName="password"
+        placeholder="Пароль*"
+        autocomplete="current-password"
+      />
+      <button type="button" class="eye" (click)="showPassword.set(!showPassword())" aria-label="Показать пароль">
+        <span class="material-symbols-outlined">{{ showPassword() ? 'visibility' : 'visibility_off' }}</span>
+      </button>
+    </div>
+    @if (form.controls.password.touched && form.controls.password.invalid) {
+      <p class="field-error">Введите пароль</p>
+    }
 
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }
 
-    <button mat-flat-button type="submit" [disabled]="loading()">
+    <button class="submit" type="submit" [disabled]="loading()">
       {{ loading() ? 'Входим…' : 'Войти' }}
     </button>
 
     <p class="switch">Нет аккаунта? <a routerLink="/register">Зарегистрироваться</a></p>
-    
+
+    <div class="divider"><span>или</span></div>
+
+    <button type="button" class="google" (click)="google()">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/>
+        <path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.1z"/>
+        <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/>
+      </svg>
+      Войти через Google
+    </button>
+
     <p class="hint">
       Демо: <code>client&#64;example.com</code> или <code>operator&#64;example.com</code>,
       пароль любой (кроме <code>wrong</code>)
