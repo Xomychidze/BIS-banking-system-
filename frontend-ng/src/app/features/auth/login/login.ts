@@ -1,15 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { AuthBg } from '../../../shared/auth-bg/auth-bg';
 import { errorMessage } from '../../../core/api/errors';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Router, RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [ReactiveFormsModule, RouterLink, AuthBg],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -24,6 +22,10 @@ export class Login {
   });
   loading = signal(false);
   error = signal<string | null>(null);
+  showPassword = signal(false);
+  google() {
+    this.error.set('Вход через Google недоступен в демо-версии.');
+  }
 
   submit() {
     if (this.form.invalid) {
