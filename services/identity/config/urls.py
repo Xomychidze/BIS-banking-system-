@@ -1,5 +1,11 @@
 from django.http import JsonResponse
-from django.urls import path
+from django.urls import include, path, re_path
+from py_common.problem import not_found_view
+
+from apps.users.internal import UserKycView
+
+handler404 = "py_common.problem.django_not_found"
+handler500 = "py_common.problem.django_server_error"
 
 
 def health(_request):
@@ -8,5 +14,7 @@ def health(_request):
 
 urlpatterns = [
     path("health", health),
-    # TODO: path("api/v1/", include(...)) по мере появления эндпоинтов
+    path("api/v1/", include("apps.users.urls")),
+    path("internal/v1/users/<uuid:user_id>/kyc", UserKycView.as_view()),  # только для bank, наружу не публиковать
+    re_path(r"^.*$", not_found_view),  # всегда последним
 ]
