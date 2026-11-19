@@ -1,5 +1,5 @@
 from django.http import JsonResponse
-from django.urls import path
+from django.urls import include, path
 
 
 def health(_request):
@@ -8,5 +8,5 @@ def health(_request):
 
 urlpatterns = [
     path("health", health),
-    # TODO: path("api/v1/", include(...)) по мере появления эндпоинтов
+    path("api/v1/", include("apps.fx.urls")),
 ]
