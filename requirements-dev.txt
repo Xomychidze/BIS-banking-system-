@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8
+pyyaml
+jsonschema
+openapi-spec-validator
+import-linter>=2.0
