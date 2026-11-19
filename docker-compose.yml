@@ -1,8 +1,8 @@
-# Только Postgres для разработки (удобно на Windows). Backend и frontend запускаются как обычно.
-# Старт:  docker compose up -d db   затем   bash scripts/init_db.sh   затем   bash scripts/migrate.sh
+# Только Postgres. Роли и базы создаёт `python scripts/dev.py`.
 services:
   db:
-    image: postgres:16
+    image: postgres:16-alpine
+    env_file: .env
     environment:
       POSTGRES_USER: ${PG_SUPERUSER:-postgres}
       POSTGRES_PASSWORD: ${PG_SUPERPASSWORD:-postgres}
@@ -12,7 +12,9 @@ services:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${PG_SUPERUSER:-postgres}"]
-      interval: 5s
-      retries: 10
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 3s
 volumes:
   pgdata:

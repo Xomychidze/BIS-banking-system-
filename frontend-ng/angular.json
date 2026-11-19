@@ -26,10 +26,10 @@
               }
             ],
             "styles": [
-  "node_modules/@fontsource-variable/inter/index.css",
-  "src/material-theme.scss",
-  "src/styles.css"
-]
+              "node_modules/@fontsource-variable/inter/index.css",
+              "src/material-theme.scss",
+              "src/styles.css"
+            ]
           },
           "configurations": {
             "production": {
@@ -65,7 +65,10 @@
               "buildTarget": "frontend-ng:build:development"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test"
