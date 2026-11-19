@@ -1,9 +1,4 @@
-export type KycStatus = 'pending' | 'approved' | 'rejected';
+import type { KycApplication as Api } from '../../core/api/models';
 
-export interface KycApplication {
-  id: string;
-  name: string;
-  email: string;
-  submittedAt: string;
-  status: KycStatus;
-}
+export type KycStatus = Api['status'];
+export type KycApplication = Api;

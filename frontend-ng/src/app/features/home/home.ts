@@ -1,7 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
+import { OpenAccountDialog, TopupDialog } from '../accounts/account-dialogs';
 import { ApiService } from '../../core/api/api.service';
 import { errorMessage } from '../../core/api/errors';
 import { AuthService } from '../../core/auth/auth.service';
@@ -29,14 +31,15 @@ const CURRENCY_NAME: Record<Account['currency'], string> = {
 export class Home implements OnInit {
   private api = inject(ApiService);
   protected auth = inject(AuthService);
+  private dialog = inject(MatDialog);
 
   protected readonly formatMoney = formatMoney;
   protected readonly STATUS = STATUS;
   protected readonly CURRENCY_NAME = CURRENCY_NAME;
 
   protected readonly quick = [
-    { icon: 'swap_horiz', label: 'Перевод по номеру телефона', to: '/transfer', gray: false },
-    { icon: 'credit_card', label: 'Пополнить карту', to: '/cards', gray: false },
+    { icon: 'swap_horiz', label: 'Перевод', to: '/transfer', gray: false },
+    { icon: 'credit_card', label: 'Мои карты', to: '/cards', gray: false },
     { icon: 'qr_code_scanner', label: 'Оплата по QR', to: '/payments', gray: false },
     { icon: 'smartphone', label: 'Мобильная связь', to: '/payments', gray: false },
     { icon: 'home', label: 'Коммунальные платежи', to: '/payments', gray: false },
@@ -46,6 +49,7 @@ export class Home implements OnInit {
   protected readonly KIND: Record<StatementEntry['kind'], { icon: string; out: boolean; color: string }> = {
     transfer_in: { icon: 'add', out: false, color: 'green' },
     transfer_out: { icon: 'swap_horiz', out: true, color: 'dark' },
+    topup: { icon: 'add_card', out: false, color: 'green' },
     fx: { icon: 'currency_exchange', out: false, color: 'green' },
     interest: { icon: 'percent', out: false, color: 'green' },
     fee: { icon: 'smartphone', out: true, color: 'blue' },
@@ -69,6 +73,14 @@ export class Home implements OnInit {
     return parts[1] ?? parts[0] ?? '';
   });
   activeCount = computed(() => this.accounts().filter(a => a.status === 'active').length);
+
+  openAccount() {
+    this.dialog.open(OpenAccountDialog, { width: '380px' }).afterClosed().subscribe(a => a && this.load());
+  }
+
+  topup(a: Account) {
+    this.dialog.open(TopupDialog, { width: '400px', data: a }).afterClosed().subscribe(r => r && this.load());
+  }
 
   ngOnInit() {
     this.load();

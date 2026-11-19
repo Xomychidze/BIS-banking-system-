@@ -1,0 +1,13 @@
+:host { display: block; max-width: 560px; }
+.title { margin: 0 0 20px; font-size: 28px; font-weight: 700; }
+.muted { margin: 0; font-size: 14px; color: var(--mat-sys-on-surface-variant); }
+.err { color: #f87171; margin: 0; font-size: 13px; }
+.card { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; padding: 20px 22px; border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant);
+  div { flex: 1; min-width: 0; } p { margin: 4px 0 0; font-size: 14px; color: var(--mat-sys-on-surface-variant); }
+  .material-symbols-outlined { font-size: 32px; }
+  &.ok .material-symbols-outlined { color: var(--mat-sys-primary); } &.wait .material-symbols-outlined { color: #fbbf24; } &.bad .material-symbols-outlined { color: #f87171; } }
+.form { display: grid; align-items: stretch; gap: 16px; }
+label { display: grid; gap: 6px; font-size: 13px; color: var(--mat-sys-on-surface-variant); }
+input { padding: 12px; border-radius: 12px; font: inherit; font-size: 16px; color: var(--mat-sys-on-surface);
+  border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-high); }

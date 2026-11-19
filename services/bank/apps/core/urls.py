@@ -1,0 +1,17 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("accounts", views.AccountListCreateView.as_view()),
+    path("accounts/<uuid:account_id>", views.AccountDetailView.as_view()),
+    path("accounts/<uuid:account_id>/statement", views.StatementView.as_view()),
+    path("accounts/<uuid:account_id>/topup", views.TopupView.as_view()),
+    path("transfers", views.TransferCreateView.as_view()),
+    path("transfers/<uuid:transfer_id>", views.TransferDetailView.as_view()),
+    path("cards", views.CardListCreateView.as_view()),
+    path("cards/<uuid:card_id>", views.CardDetailView.as_view()),
+    path("cards/<uuid:card_id>/freeze", views.CardActionView.as_view(), {"action": "freeze"}),
+    path("cards/<uuid:card_id>/unfreeze", views.CardActionView.as_view(), {"action": "unfreeze"}),
+    path("cards/<uuid:card_id>/close", views.CardActionView.as_view(), {"action": "close"}),
+]

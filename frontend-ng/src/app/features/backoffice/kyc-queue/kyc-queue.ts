@@ -1,25 +1,26 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { DatePipe } from '@angular/common';
+import { ApiService } from '../../../core/api/api.service';
+import { errorMessage } from '../../../core/api/errors';
 import { StatusChip } from '../../../shared/status-chip/status-chip';
-import { KycReviewDialog } from '../kyc-review-dialog/kyc-review-dialog';
+import { KycDecision, KycReviewDialog } from '../kyc-review-dialog/kyc-review-dialog';
 import { KycApplication, KycStatus } from '../kyc.model';
 
 @Component({
   selector: 'app-kyc-queue',
-  imports: [MatButtonModule, StatusChip],
+  imports: [DatePipe, MatButtonModule, StatusChip],
   templateUrl: './kyc-queue.html',
   styleUrl: './kyc-queue.scss',
 })
-export class KycQueue {
+export class KycQueue implements OnInit {
   private dialog = inject(MatDialog);
+  private api = inject(ApiService);
 
-  items = signal<KycApplication[]>([
-    { id: '1', name: 'Аружан Сейткали', email: 'aruzhan@example.com', submittedAt: '2026-11-04', status: 'pending' },
-    { id: '2', name: 'Данияр Ахметов', email: 'daniyar@example.com', submittedAt: '2026-11-03', status: 'pending' },
-    { id: '3', name: 'Айгерим Нурлан', email: 'aigerim@example.com', submittedAt: '2026-11-02', status: 'approved' },
-    { id: '4', name: 'Ерлан Бекмуратов', email: 'erlan@example.com', submittedAt: '2026-11-01', status: 'rejected' },
-  ]);
+  items = signal<KycApplication[]>([]);
+  loading = signal(true);
+  error = signal<string | null>(null);
 
   stats = computed(() => {
     const list = this.items();
@@ -31,13 +32,40 @@ export class KycQueue {
     ];
   });
 
+  ngOnInit() {
+    this.load();
+  }
+
+  load() {
+    this.loading.set(true);
+    this.error.set(null);
+    this.api.kycQueue().subscribe({
+      next: list => {
+        // на проверке сверху, внутри группы новые выше
+        const order: Record<KycStatus, number> = { pending: 0, approved: 1, rejected: 2 };
+        this.items.set([...list].sort((a, b) => order[a.status] - order[b.status] || b.submitted_at.localeCompare(a.submitted_at)));
+        this.loading.set(false);
+      },
+      error: e => {
+        this.error.set(errorMessage(e));
+        this.loading.set(false);
+      },
+    });
+  }
+
   review(app: KycApplication) {
     this.dialog
-      .open<KycReviewDialog, KycApplication, KycStatus>(KycReviewDialog, { data: app, width: '420px' })
+      .open<KycReviewDialog, KycApplication, KycDecision>(KycReviewDialog, { data: app, width: '440px' })
       .afterClosed()
-      .subscribe(status => {
-        if (!status) return;
-        this.items.update(list => list.map(i => (i.id === app.id ? { ...i, status } : i)));
+      .subscribe(res => {
+        if (!res) return;
+        this.api.kycDecide(app.id, res.decision, res.reason).subscribe({
+          next: () => this.load(),
+          error: e => {
+            this.error.set(errorMessage(e));
+            this.load();
+          },
+        });
       });
   }
 }

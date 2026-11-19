@@ -25,6 +25,7 @@ export class Shell {
       { to: '/deposits', label: 'Депозиты', icon: 'layers', exact: false },
       { to: '/investments', label: 'Инвестиции', icon: 'bar_chart', exact: false },
       { to: '/services', label: 'Сервисы', icon: 'grid_view', exact: false },
+      { to: '/kyc', label: 'Верификация', icon: 'verified_user', exact: false },
       { to: '/settings', label: 'Настройки', icon: 'settings', exact: false },
     ];
     if (role === 'operator' || role === 'admin') {

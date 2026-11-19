@@ -2,7 +2,9 @@
   <div>
     <h1 class="page-title">Очередь KYC</h1>
     <p class="subtitle">Заявки клиентов на проверку личности</p>
+    <button mat-stroked-button (click)="load()" [disabled]="loading()">Обновить</button>
   </div>
+  @if (error()) { <p class="err">{{ error() }}</p> }
 
   <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
     @for (s of stats(); track s.label) {
@@ -30,11 +32,14 @@
         @for (i of items(); track i.id) {
           <tr>
             <td>
-              <div class="name">{{ i.name }}</div>
+              <div class="name">{{ i.full_name }}</div>
               <div class="email">{{ i.email }}</div>
             </td>
-            <td class="nowrap">{{ i.submittedAt }}</td>
-            <td><app-status-chip [status]="i.status" /></td>
+            <td class="nowrap">{{ i.submitted_at | date: 'dd.MM.yyyy HH:mm' }}</td>
+            <td>
+              <app-status-chip [status]="i.status" />
+              @if (i.reason) { <div class="email">{{ i.reason }}</div> }
+            </td>
             <td class="text-right">
               <button mat-stroked-button [disabled]="i.status !== 'pending'" (click)="review(i)">
                 Рассмотреть
@@ -42,7 +47,7 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="4" class="empty">Заявок нет</td></tr>
+          <tr><td colspan="4" class="empty">{{ loading() ? 'Загрузка…' : 'Заявок нет' }}</td></tr>
         }
       </tbody>
     </table>

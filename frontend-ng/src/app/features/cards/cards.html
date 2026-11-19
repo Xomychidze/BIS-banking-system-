@@ -1,0 +1,83 @@
+<h1 class="title">Карты</h1>
+
+@if (fresh(); as f) {
+  <section class="fresh">
+    <div class="fresh-head">
+      <span class="material-symbols-outlined">key</span>
+      <div>
+        <b>Карта выпущена. Сохраните данные сейчас.</b>
+        <p>Полный номер и CVV показываются один раз и нигде не хранятся.</p>
+      </div>
+    </div>
+    <div class="plastic" [attr.data-brand]="f.brand">
+      <span class="brand">{{ f.brand === 'visa' ? 'VISA' : 'Mastercard' }}</span>
+      <span class="pan">{{ fmtPan(f.pan) }}</span>
+      <div class="row"><span>{{ f.holder_name }}</span><span>{{ f.expiry }}</span><span>CVV {{ f.cvv }}</span></div>
+    </div>
+    <div class="actions">
+      <button mat-stroked-button (click)="copy(f.pan)">Скопировать номер</button>
+      <button mat-flat-button (click)="fresh.set(null)">Я сохранил, скрыть</button>
+    </div>
+  </section>
+}
+
+<section class="issue">
+  <h2>Выпустить виртуальную карту</h2>
+  @if (customerAccounts().length === 0 && !loading()) {
+    <p class="muted">Сначала откройте счёт на главной странице.</p>
+  } @else {
+    <div class="form">
+      <label>Счёт
+        <select [ngModel]="accountId()" (ngModelChange)="accountId.set($event)">
+          @for (a of customerAccounts(); track a.id) {
+            <option [value]="a.id">{{ a.currency }} · {{ formatMoney(a.balance.amount_minor, a.balance.currency) }} · •••• {{ (a.number ?? a.id).slice(-4) }}</option>
+          }
+        </select>
+      </label>
+      <label>Платёжная система
+        <select [ngModel]="brand()" (ngModelChange)="brand.set($event)">
+          <option value="visa">Visa</option>
+          <option value="mastercard">Mastercard</option>
+        </select>
+      </label>
+      <label>Имя на карте (латиница)
+        <input [ngModel]="holder()" (ngModelChange)="holder.set($event)" placeholder="IVAN TEST" maxlength="26" />
+      </label>
+      <button mat-flat-button [disabled]="issuing() || !accountId()" (click)="issue()">
+        {{ issuing() ? 'Выпускаем…' : 'Выпустить карту' }}
+      </button>
+    </div>
+    @if (issueError()) { <p class="err">{{ issueError() }}</p> }
+  }
+</section>
+
+<h2 class="sec">Мои карты</h2>
+@if (loading()) {
+  <p class="muted">Загрузка…</p>
+} @else if (error()) {
+  <div class="state"><p>{{ error() }}</p><button mat-stroked-button (click)="load()">Повторить</button></div>
+} @else if (cards().length === 0) {
+  <p class="muted">Карт пока нет.</p>
+} @else {
+  <div class="grid">
+    @for (c of cards(); track c.id) {
+      <article class="plastic small" [attr.data-brand]="c.brand" [attr.data-status]="c.status">
+        <span class="brand">{{ c.brand === 'visa' ? 'VISA' : 'Mastercard' }}</span>
+        <span class="pan">{{ c.masked_number }}</span>
+        <div class="row"><span>{{ c.holder_name }}</span><span>{{ c.expiry }}</span></div>
+        <div class="foot">
+          <span class="chip" [attr.data-status]="c.status">{{ STATUS[c.status] }}</span>
+          <small>{{ accountLabel(c.account_id) }}</small>
+        </div>
+        <div class="btns">
+          @if (c.status === 'active') {
+            <button mat-stroked-button [disabled]="busy() === c.id" (click)="act(c, 'freeze')">Заморозить</button>
+          } @else if (c.status === 'frozen') {
+            <button mat-stroked-button [disabled]="busy() === c.id" (click)="act(c, 'unfreeze')">Разморозить</button>
+          }
+          <button mat-button [disabled]="busy() === c.id" (click)="act(c, 'close')">Закрыть</button>
+        </div>
+      </article>
+    }
+  </div>
+}

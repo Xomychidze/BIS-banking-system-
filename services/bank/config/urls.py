@@ -1,5 +1,9 @@
 from django.http import JsonResponse
-from django.urls import include, path
+from django.urls import include, path, re_path
+from py_common.problem import not_found_view
+
+handler404 = "py_common.problem.django_not_found"
+handler500 = "py_common.problem.django_server_error"
 
 
 def health(_request):
@@ -9,4 +13,6 @@ def health(_request):
 urlpatterns = [
     path("health", health),
     path("api/v1/", include("apps.fx.urls")),
+    path("api/v1/", include("apps.core.urls")),
+    re_path(r"^.*$", not_found_view),  # всегда последним
 ]

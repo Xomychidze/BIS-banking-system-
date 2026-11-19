@@ -47,6 +47,47 @@ const problem = (
     },
   );
 
+
+type Cur = 'KZT' | 'USD' | 'EUR';
+type MockAccount = {
+  id: string; number: string; currency: Cur;
+  balance: { amount_minor: number; currency: Cur }; hold: { amount_minor: number; currency: Cur };
+  status: 'active' | 'frozen' | 'closed'; created_at: string;
+};
+const newAccount = (currency: Cur, minor: number, id: string = crypto.randomUUID(), status: MockAccount['status'] = 'active', created = new Date().toISOString()): MockAccount => ({
+  id, number: String(Math.floor(1e15 + Math.random() * 9e15)), currency,
+  balance: { amount_minor: minor, currency }, hold: { amount_minor: 0, currency }, status, created_at: created,
+});
+const luhnDigit = (base: string) => {
+  let sum = 0;
+  for (let i = 0; i < base.length; i++) {
+    let n = Number(base[base.length - 1 - i]);
+    if (i % 2 === 0) { n *= 2; if (n > 9) n -= 9; }
+    sum += n;
+  }
+  return String((10 - (sum % 10)) % 10);
+};
+
+/** Состояние моков живёт в памяти вкладки: перезагрузка страницы сбрасывает его. */
+const db = {
+  accounts: [
+    newAccount('KZT', 150_000_000, ACC_KZT, 'active', '2026-01-15T09:00:00Z'),
+    newAccount('USD', 250_000, ACC_USD, 'active', '2026-02-01T09:00:00Z'),
+    newAccount('EUR', 0, ACC_EUR, 'frozen', '2026-03-10T09:00:00Z'),
+  ],
+  cards: [] as {
+    id: string; account_id: string; brand: 'visa' | 'mastercard'; last4: string; masked_number: string;
+    expiry: string; holder_name: string; status: 'active' | 'frozen' | 'closed'; created_at: string;
+  }[],
+  pans: new Map<string, string>(),
+  kyc: [
+    { id: 'a1111111-1111-4111-8111-111111111111', user_id: 'b1', email: 'aruzhan@example.com', full_name: 'Аружан Сейткали', iin: '950101300111', birth_date: '1995-01-01', document_number: 'N1000001', status: 'pending', reason: '', submitted_at: '2026-11-04T09:00:00Z', decided_at: null },
+    { id: 'a2222222-2222-4222-8222-222222222222', user_id: 'b2', email: 'daniyar@example.com', full_name: 'Данияр Ахметов', iin: '900202300222', birth_date: '1990-02-02', document_number: 'N1000002', status: 'pending', reason: '', submitted_at: '2026-11-03T09:00:00Z', decided_at: null },
+    { id: 'a3333333-3333-4333-8333-333333333333', user_id: 'b3', email: 'aigerim@example.com', full_name: 'Айгерим Нурлан', iin: '880303300333', birth_date: '1988-03-03', document_number: 'N1000003', status: 'approved', reason: '', submitted_at: '2026-11-02T09:00:00Z', decided_at: '2026-11-02T12:00:00Z' },
+    { id: 'a4444444-4444-4444-8444-444444444444', user_id: 'b4', email: 'erlan@example.com', full_name: 'Ерлан Бекмуратов', iin: '870404300444', birth_date: '1987-04-04', document_number: 'N1000004', status: 'rejected', reason: 'Фото документа нечитаемо', submitted_at: '2026-11-01T09:00:00Z', decided_at: '2026-11-01T12:00:00Z' },
+  ] as { id: string; user_id: string; email: string; full_name: string; iin: string; birth_date: string; document_number: string; status: 'pending' | 'approved' | 'rejected'; reason: string; submitted_at: string; decided_at: string | null }[],
+};
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TAKEN_EMAILS = ['taken@example.com'];
 
@@ -122,7 +163,7 @@ export const handlers = [
       email,
       full_name: name,
       role,
-      kyc_status: role === 'client' ? 'approved' : 'none',
+      kyc_status: role === 'client' ? (localStorage.getItem('mock_kyc') ?? 'approved') : 'none',
     });
   }),
 
@@ -134,31 +175,106 @@ export const handlers = [
   // ---------- accounts ----------
   http.get('/api/v1/accounts', ({ request }) => {
     if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
-    return HttpResponse.json({
-      items: [
-        {
-          id: ACC_KZT,
-          currency: 'KZT',
-          balance: { amount_minor: 150_000_000, currency: 'KZT' },
-          status: 'active',
-          created_at: '2026-01-15T09:00:00Z',
-        },
-        {
-          id: ACC_USD,
-          currency: 'USD',
-          balance: { amount_minor: 250_000, currency: 'USD' },
-          status: 'active',
-          created_at: '2026-02-01T09:00:00Z',
-        },
-        {
-          id: ACC_EUR,
-          currency: 'EUR',
-          balance: { amount_minor: 0, currency: 'EUR' },
-          status: 'frozen',
-          created_at: '2026-03-10T09:00:00Z',
-        },
-      ],
-    });
+    return HttpResponse.json({ items: db.accounts });
+  }),
+
+  http.post('/api/v1/accounts', async ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    const { currency } = (await request.json()) as { currency: Cur };
+    if (!['KZT', 'USD', 'EUR'].includes(currency)) return problem(422, 'validation_error', 'Validation error');
+    if (db.accounts.length >= 5) return problem(422, 'limit_exceeded', 'Limit exceeded');
+    const acc = newAccount(currency, 0);
+    db.accounts.push(acc);
+    return HttpResponse.json(acc, { status: 201 });
+  }),
+
+  http.post('/api/v1/accounts/:id/topup', async ({ request, params }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    if (!request.headers.get('Idempotency-Key')) return problem(422, 'idempotency_key_required', 'Key required');
+    const acc = db.accounts.find(x => x.id === params['id']);
+    if (!acc) return problem(404, 'account_not_found', 'Not found');
+    const { amount } = (await request.json()) as { amount: { amount_minor: number } };
+    if (!Number.isInteger(amount?.amount_minor) || amount.amount_minor <= 0) return problem(422, 'validation_error', 'Validation error');
+    acc.balance.amount_minor += amount.amount_minor;
+    return HttpResponse.json(acc, { status: 201 });
+  }),
+
+
+  // ---------- kyc ----------
+  http.post('/api/v1/kyc/applications', async ({ request }) => {
+    if (roleFromAuth(request) !== 'client') return problem(403, 'forbidden', 'Forbidden');
+    const b = (await request.json()) as { full_name: string; iin: string; birth_date: string; document_number: string };
+    const errors: { field: string; message: string }[] = [];
+    if (!/^\d{12}$/.test(b.iin ?? '')) errors.push({ field: 'iin', message: 'ИИН состоит из 12 цифр' });
+    else if (db.kyc.some(a => a.iin === b.iin && a.status !== 'rejected')) errors.push({ field: 'iin', message: 'Этот ИИН уже используется' });
+    if (errors.length) return problem(422, 'validation_error', 'Validation error', undefined, errors);
+    if (['pending', 'approved'].includes(localStorage.getItem('mock_kyc') ?? 'approved')) return problem(409, 'conflict', 'Conflict');
+    const email = readSession()?.email ?? 'client@example.com';
+    const app = { id: crypto.randomUUID(), user_id: '44444444-4444-4444-8444-444444444444', email, ...b, status: 'pending' as 'pending' | 'approved' | 'rejected',
+      reason: '', submitted_at: new Date().toISOString(), decided_at: null as string | null };
+    db.kyc.unshift(app);
+    localStorage.setItem('mock_kyc', 'pending');
+    localStorage.setItem('mock_applicant', email);
+    return HttpResponse.json(app, { status: 201 });
+  }),
+
+  http.get('/api/v1/kyc/applications/mine', ({ request }) => {
+    if (roleFromAuth(request) !== 'client') return problem(403, 'forbidden', 'Forbidden');
+    const email = readSession()?.email;
+    return HttpResponse.json({ item: db.kyc.find(a => a.email === email) ?? null });
+  }),
+
+  http.get('/api/v1/kyc/applications', ({ request }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    const st = new URL(request.url).searchParams.get('status');
+    return HttpResponse.json({ items: db.kyc.filter(a => !st || a.status === st) });
+  }),
+
+  http.post('/api/v1/kyc/applications/:id/decision', async ({ request, params }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    const { decision, reason } = (await request.json()) as { decision: 'approved' | 'rejected'; reason?: string };
+    const app = db.kyc.find(a => a.id === params['id']);
+    if (!app) return problem(404, 'not_found', 'Not found');
+    if (app.status !== 'pending') return problem(409, 'conflict', 'Conflict');
+    if (decision === 'rejected' && (reason ?? '').trim().length < 3) return problem(422, 'validation_error', 'Validation error');
+    app.status = decision; app.reason = reason ?? ''; app.decided_at = new Date().toISOString();
+    if (app.email === localStorage.getItem('mock_applicant')) localStorage.setItem('mock_kyc', decision);
+    return HttpResponse.json(app);
+  }),
+
+  // ---------- cards ----------
+  http.get('/api/v1/cards', ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    return HttpResponse.json({ items: db.cards.filter(c => c.status !== 'closed') });
+  }),
+
+  http.post('/api/v1/cards', async ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    const b = (await request.json()) as { account_id: string; brand?: 'visa' | 'mastercard'; holder_name?: string };
+    if (!db.accounts.some(x => x.id === b.account_id)) return problem(404, 'account_not_found', 'Not found');
+    const pan = (b.brand === 'mastercard' ? '510000' : '404800') + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
+    const full = pan + luhnDigit(pan);
+    const card = {
+      id: crypto.randomUUID(), account_id: b.account_id, brand: b.brand ?? 'visa', last4: full.slice(-4),
+      masked_number: '•••• •••• •••• ' + full.slice(-4), expiry: '11/30',
+      holder_name: b.holder_name || 'CARD HOLDER', status: 'active' as 'active' | 'frozen' | 'closed',
+      created_at: new Date().toISOString(),
+    };
+    db.cards.push(card);
+    db.pans.set(full, b.account_id);
+    return HttpResponse.json({ ...card, pan: full, cvv: String(Math.floor(100 + Math.random() * 900)) }, { status: 201 });
+  }),
+
+  http.post('/api/v1/cards/:id/:action', ({ request, params }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    const c = db.cards.find(x => x.id === params['id']);
+    if (!c) return problem(404, 'card_not_found', 'Not found');
+    const act = params['action'];
+    if (act === 'freeze') c.status = 'frozen';
+    else if (act === 'unfreeze') c.status = 'active';
+    else if (act === 'close') c.status = 'closed';
+    else return problem(404, 'not_found', 'Not found');
+    return HttpResponse.json(c);
   }),
 
   http.get('/api/v1/accounts/:id/statement', ({ request }) => {
@@ -184,22 +300,30 @@ export const handlers = [
   // ---------- transfers ----------
   http.post('/api/v1/transfers', async ({ request }) => {
     if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    if (!request.headers.get('Idempotency-Key')) return problem(422, 'idempotency_key_required', 'Key required');
 
     const body = (await request.json()) as {
       from_account_id: string;
-      to_account_id: string;
+      to_account_id?: string;
+      to_card_number?: string;
       amount: { amount_minor: number; currency: string };
     };
-
-    if (body.amount.amount_minor > 1_000_000) {
-      return problem(422, 'insufficient_funds', 'Insufficient funds', 'Недостаточно средств на счёте');
-    }
+    const from = db.accounts.find(x => x.id === body.from_account_id);
+    const toId = body.to_account_id ?? db.pans.get(body.to_card_number ?? '');
+    const to = db.accounts.find(x => x.id === toId);
+    if (!from || !to) return problem(404, 'account_not_found', 'Not found');
+    if (from.id === to.id) return problem(422, 'validation_error', 'Validation error', 'Нельзя переводить на тот же счёт');
+    if (from.currency !== to.currency || body.amount.currency !== from.currency) return problem(422, 'currency_mismatch', 'Currency mismatch');
+    if (from.status !== 'active' || to.status !== 'active') return problem(422, 'account_frozen', 'Account frozen');
+    if (body.amount.amount_minor > from.balance.amount_minor) return problem(422, 'insufficient_funds', 'Insufficient funds');
+    from.balance.amount_minor -= body.amount.amount_minor;
+    to.balance.amount_minor += body.amount.amount_minor;
 
     return HttpResponse.json(
       {
         id: crypto.randomUUID(),
-        from_account_id: body.from_account_id,
-        to_account_id: body.to_account_id,
+        from_account_id: from.id,
+        to_account_id: to.id,
         amount: body.amount,
         status: 'completed',
         created_at: new Date().toISOString(),

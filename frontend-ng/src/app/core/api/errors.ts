@@ -2,6 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import type { Problem } from './models';
 
 const MESSAGES: Record<Problem['code'], string> = {
+  fx_rate_not_found: 'Курс не найден',
+  not_found: 'Не найдено',
+  conflict: 'Действие уже выполнено или недоступно',
+  method_not_allowed: 'Действие недоступно',
+  account_frozen: 'Счёт заморожен, операции приостановлены',
+  card_not_found: 'Карта не найдена',
+  limit_exceeded: 'Превышен лимит',
+  service_unavailable: 'Сервис временно недоступен, попробуйте позже',
   validation_error: 'Проверьте введённые данные',
   unauthorized: 'Войдите в систему',
   forbidden: 'Недостаточно прав',

@@ -1,0 +1,51 @@
+<h1 class="title">Верификация личности</h1>
+
+@if (loading()) {
+  <p class="muted">Загрузка…</p>
+} @else if (status() === 'approved') {
+  <section class="card ok">
+    <span class="material-symbols-outlined">verified_user</span>
+    <div><b>Личность подтверждена</b><p>Вам доступны счета, карты и переводы.</p></div>
+    <a mat-flat-button routerLink="/">На главную</a>
+  </section>
+} @else if (status() === 'pending') {
+  <section class="card wait">
+    <span class="material-symbols-outlined">hourglass_top</span>
+    <div>
+      <b>Заявка на проверке</b>
+      <p>Оператор рассмотрит её в ближайшее время. Подана {{ item()?.submitted_at | date: 'dd.MM.yyyy, HH:mm' }}.</p>
+    </div>
+    <button mat-stroked-button (click)="refresh()">Обновить статус</button>
+  </section>
+} @else {
+  @if (status() === 'rejected' && item()?.reason) {
+    <section class="card bad">
+      <span class="material-symbols-outlined">error</span>
+      <div><b>Заявка отклонена</b><p>Причина: {{ item()?.reason }}. Исправьте данные и подайте заявку заново.</p></div>
+    </section>
+  }
+  <form class="card form" (ngSubmit)="submit()">
+    <p class="muted">Демо-система: используйте тестовые данные, настоящие документы вводить не нужно.</p>
+    <label>ФИО
+      <input name="full_name" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" maxlength="200" />
+      @if (fieldErrors()['full_name']) { <small class="err">{{ fieldErrors()['full_name'] }}</small> }
+    </label>
+    <label>ИИН (12 цифр)
+      <input name="iin" inputmode="numeric" [ngModel]="iin()" (ngModelChange)="setIin($event)" />
+      @if (fieldErrors()['iin']) { <small class="err">{{ fieldErrors()['iin'] }}</small> }
+    </label>
+    <label>Дата рождения
+      <input name="birth_date" type="date" [ngModel]="birthDate()" (ngModelChange)="birthDate.set($event)" />
+      @if (fieldErrors()['birth_date']) { <small class="err">{{ fieldErrors()['birth_date'] }}</small> }
+    </label>
+    <label>Номер документа
+      <input name="document_number" maxlength="20" [ngModel]="documentNumber()" (ngModelChange)="documentNumber.set($event)" />
+      @if (fieldErrors()['document_number']) { <small class="err">{{ fieldErrors()['document_number'] }}</small> }
+    </label>
+    @if (error()) { <p class="err">{{ error() }}</p> }
+    @else if (localProblem() && (iin() || documentNumber())) { <p class="muted">{{ localProblem() }}</p> }
+    <button mat-flat-button type="submit" [disabled]="!!localProblem() || sending()">
+      {{ sending() ? 'Отправляем…' : 'Отправить на проверку' }}
+    </button>
+  </form>
+}

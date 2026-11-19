@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
-import type { Account, AccessToken, LoginRequest, RegisterRequest, StatementPage, Transfer, TransferRequest, User } from './models';
+import type { KycApplication, KycSubmitRequest, Account, AccessToken, Card, CardIssued, CardIssueRequest, Money, LoginRequest, RegisterRequest, StatementPage, Transfer, TransferRequest, User } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -22,6 +22,28 @@ export class ApiService {
       .pipe(map(r => r.items));
   }
 
+  openAccount(currency: Account['currency']) {
+    return this.http.post<Account>(`${this.base}/accounts`, { currency });
+  }
+
+  topup(accountId: string, amount: Money, idempotencyKey: string = crypto.randomUUID()) {
+    return this.http.post<Account>(`${this.base}/accounts/${accountId}/topup`, { amount }, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
+  cards() {
+    return this.http.get<{ items: Card[] }>(`${this.base}/cards`).pipe(map(r => r.items));
+  }
+
+  issueCard(body: CardIssueRequest) {
+    return this.http.post<CardIssued>(`${this.base}/cards`, body);
+  }
+
+  cardAction(id: string, action: 'freeze' | 'unfreeze' | 'close') {
+    return this.http.post<Card>(`${this.base}/cards/${id}/${action}`, {});
+  }
+
   statement(accountId: string, limit = 3) {
     return this.http.get<StatementPage>(`${this.base}/accounts/${accountId}/statement`, { params: { limit } });
   }
@@ -30,6 +52,24 @@ export class ApiService {
     return this.http.post<Transfer>(`${this.base}/transfers`, body, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });
+  }
+
+  kycSubmit(body: KycSubmitRequest) {
+    return this.http.post<KycApplication>(`${this.base}/kyc/applications`, body);
+  }
+
+  kycMine() {
+    return this.http.get<{ item: KycApplication | null }>(`${this.base}/kyc/applications/mine`).pipe(map(r => r.item));
+  }
+
+  kycQueue(status?: KycApplication['status']) {
+    return this.http
+      .get<{ items: KycApplication[] }>(`${this.base}/kyc/applications`, { params: status ? { status } : {} })
+      .pipe(map(r => r.items));
+  }
+
+  kycDecide(id: string, decision: 'approved' | 'rejected', reason = '') {
+    return this.http.post<KycApplication>(`${this.base}/kyc/applications/${id}/decision`, { decision, reason });
   }
 
   me() {

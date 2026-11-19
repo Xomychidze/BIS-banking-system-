@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from unittest.mock import patch
 
 from django.test import RequestFactory
+from py_common.correlation import CorrelationIdMiddleware
 
 from apps.fx import views
 
@@ -13,12 +14,19 @@ RATES = {
 }
 
 
+def call(view, request):
+    """Как в проде: через CorrelationIdMiddleware, затем рендер DRF-ответа."""
+    response = CorrelationIdMiddleware(view)(request)
+    response.render()
+    return response
+
+
 def post(body, **extra):
     request = RequestFactory().post(
         "/api/v1/fx/convert", data=json.dumps(body), content_type="application/json", **extra
     )
     with patch.object(views, "_load_rates", return_value=RATES):
-        return views.convert_view(request)
+        return call(views.convert_view, request)
 
 
 def data(response):
@@ -29,7 +37,7 @@ def test_rates_list():
     moment = datetime(2026, 11, 19, 9, 0, tzinfo=UTC)
     rows = [("USD", "KZT", 450_000_000, moment)]
     with patch.object(views, "_list_rates", return_value=rows):
-        response = views.rates(RequestFactory().get("/api/v1/fx/rates"))
+        response = call(views.rates, RequestFactory().get("/api/v1/fx/rates"))
     assert response.status_code == 200
     assert data(response) == {
         "items": [
@@ -82,7 +90,7 @@ def test_rate_not_found_404():
 
 def test_invalid_json_422():
     request = RequestFactory().post("/api/v1/fx/convert", data="{oops", content_type="application/json")
-    response = views.convert_view(request)
+    response = call(views.convert_view, request)
     assert response.status_code == 422
     assert data(response)["code"] == "validation_error"
 
@@ -93,6 +101,12 @@ def test_float_amount_422():
     body = data(response)
     assert body["code"] == "validation_error"
     assert body["errors"][0]["field"] == "amount"
+
+
+def test_negative_amount_422():
+    response = post({"amount": {"amount_minor": -100, "currency": "USD"}, "to_currency": "KZT"})
+    assert response.status_code == 422
+    assert data(response)["errors"][0]["field"] == "amount"
 
 
 def test_unknown_currency_422():
@@ -108,7 +122,7 @@ def test_missing_fields_422():
     assert fields == ["amount", "to_currency"]
 
 
-def test_correlation_id_is_echoed():
+def test_correlation_id_is_echoed_and_matches_body():
     response = post(
         {"amount": {"amount_minor": 100, "currency": "EUR"}, "to_currency": "USD"},
         HTTP_X_CORRELATION_ID="abc-123",
@@ -117,6 +131,14 @@ def test_correlation_id_is_echoed():
     assert response["X-Correlation-Id"] == "abc-123"
 
 
-def test_get_not_allowed_on_convert():
-    response = views.convert_view(RequestFactory().get("/api/v1/fx/convert"))
+def test_generated_correlation_id_matches_header_and_body():
+    # баг из раздела 5: без входящего заголовка id в теле и в заголовке были разными
+    response = post({"amount": {"amount_minor": 100, "currency": "EUR"}, "to_currency": "USD"})
+    assert data(response)["correlation_id"] == response["X-Correlation-Id"]
+
+
+def test_get_not_allowed_on_convert_is_problem_json():
+    response = call(views.convert_view, RequestFactory().get("/api/v1/fx/convert"))
     assert response.status_code == 405
+    assert response["Content-Type"] == "application/problem+json"
+    assert data(response)["code"] == "method_not_allowed"

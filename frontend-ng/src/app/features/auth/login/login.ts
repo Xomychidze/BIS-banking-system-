@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthBg } from '../../../shared/auth-bg/auth-bg';
-import { errorMessage } from '../../../core/api/errors';
+import { errorMessage, problemOf } from '../../../core/api/errors';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Router, RouterLink } from '@angular/router';
 
@@ -41,7 +41,7 @@ export class Login {
       },
       error: e => {
         this.loading.set(false);
-        this.error.set(errorMessage(e));
+        this.error.set(problemOf(e)?.code === 'unauthorized' ? 'Неверный email или пароль' : errorMessage(e));
       },
     });
   }

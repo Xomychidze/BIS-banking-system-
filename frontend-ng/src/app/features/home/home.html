@@ -34,7 +34,24 @@
     }
   </header>
 
-  <h2 class="section">Мои счета</h2>
+  @if (auth.user()?.kyc_status !== 'approved') {
+    <a class="kyc-banner" routerLink="/kyc">
+      <span class="material-symbols-outlined">verified_user</span>
+      <span>
+        @switch (auth.user()?.kyc_status) {
+          @case ('pending') { <b>Заявка на проверке.</b> Счета и карты откроются после решения оператора. }
+          @case ('rejected') { <b>Заявка отклонена.</b> Исправьте данные и подайте заново. }
+          @default { <b>Подтвердите личность,</b> чтобы открыть счёт и выпустить карту. }
+        }
+      </span>
+      <span class="material-symbols-outlined">arrow_forward</span>
+    </a>
+  }
+
+  <div class="section-row">
+    <h2 class="section">Мои счета</h2>
+    <button mat-flat-button (click)="openAccount()"><span class="material-symbols-outlined">add</span> Открыть счёт</button>
+  </div>
 
   @if (loading()) {
     <div class="grid">
@@ -52,6 +69,7 @@
     <div class="state">
       <span class="material-symbols-outlined">wallet</span>
       <p>У вас пока нет счетов</p>
+      <button mat-flat-button (click)="openAccount()">Открыть первый счёт</button>
     </div>
   } @else {
     <div class="grid">
@@ -61,7 +79,7 @@
             <span class="badge">{{ a.currency }}</span>
             <div class="name">
               <b>{{ CURRENCY_NAME[a.currency] }}</b>
-              <small>•••• {{ a.id.slice(-4) }}</small>
+              <small>•••• {{ (a.number ?? a.id).slice(-4) }}</small>
             </div>
             <span class="chip" [attr.data-status]="a.status">
               <span class="material-symbols-outlined">{{ STATUS[a.status].icon }}</span>
@@ -75,6 +93,9 @@
             <p class="note">Операции по счёту приостановлены</p>
           } @else if (a.created_at) {
             <p class="note">Открыт {{ a.created_at | date: 'dd.MM.yyyy' }}</p>
+          }
+          @if (a.status === 'active') {
+            <button class="topup" mat-stroked-button (click)="topup(a)">Пополнить</button>
           }
         </article>
       }

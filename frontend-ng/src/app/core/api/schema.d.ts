@@ -226,7 +226,36 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /** Открыть счёт в валюте (нужен KYC, до 5 счетов) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        currency: "KZT" | "USD" | "EUR";
+                    };
+                };
+            };
+            responses: {
+                /** @description Счёт открыт */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Account"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -400,6 +429,523 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{accountId}/topup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Демо-пополнение счёта из кассы банка (клиент своего, сотрудник любого) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    accountId: components["parameters"]["AccountId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amount: components["schemas"]["Money"];
+                    };
+                };
+            };
+            responses: {
+                /** @description Счёт после пополнения */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Account"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Карты текущего клиента (без закрытых) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Список карт */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Card"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Выпустить виртуальную карту на свой счёт (нужен KYC)
+         * @description Полный номер и CVV возвращаются ОДИН раз и нигде не хранятся.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CardIssueRequest"];
+                };
+            };
+            responses: {
+                /** @description Карта выпущена */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CardIssued"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{cardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Одна карта (чужая даёт 404) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cardId: components["parameters"]["CardId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Карта */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Card"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{cardId}/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Заморозить карту */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cardId: components["parameters"]["CardId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Карта */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Card"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{cardId}/unfreeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Разморозить карту */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cardId: components["parameters"]["CardId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Карта */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Card"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{cardId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Закрыть карту (необратимо) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    cardId: components["parameters"]["CardId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Карта */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Card"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kyc/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Очередь заявок (оператор, админ) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "pending" | "approved" | "rejected";
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Заявки, новые сверху */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["KycApplication"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Клиент подаёт заявку на проверку личности
+         * @description Нельзя, если заявка уже на проверке или KYC одобрен (409). После отказа можно подать заново.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["KycSubmitRequest"];
+                };
+            };
+            responses: {
+                /** @description Заявка принята */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KycApplication"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kyc/applications/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Моя последняя заявка (клиент) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Заявка или null */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            item: components["schemas"]["KycApplication"] | null;
+                        };
+                    };
+                };
+                401: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kyc/applications/{applicationId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Решение оператора (одобрить или отклонить с причиной) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    applicationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        decision: "approved" | "rejected";
+                        /** @description Обязательна при rejected */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Заявка после решения */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KycApplication"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fx/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Текущие курсы валют */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Список курсов */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FxRateList"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fx/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Конвертация суммы (расчёт, без списания). Прямой курс или через KZT, округление half-even */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FxConvertRequest"];
+                };
+            };
+            responses: {
+                /** @description Результат конвертации */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FxConvertResult"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -423,7 +969,7 @@ export interface components {
              * @description Машинный код, фронт превращает его в текст (errors.ts)
              * @enum {string}
              */
-            code: "validation_error" | "unauthorized" | "forbidden" | "account_not_found" | "transfer_not_found" | "insufficient_funds" | "currency_mismatch" | "kyc_required" | "fraud_denied" | "idempotency_key_required" | "idempotency_conflict" | "rate_limited" | "internal_error";
+            code: "validation_error" | "unauthorized" | "forbidden" | "account_not_found" | "transfer_not_found" | "fx_rate_not_found" | "insufficient_funds" | "currency_mismatch" | "kyc_required" | "fraud_denied" | "idempotency_key_required" | "idempotency_conflict" | "rate_limited" | "not_found" | "conflict" | "method_not_allowed" | "account_frozen" | "card_not_found" | "limit_exceeded" | "service_unavailable" | "internal_error";
             correlation_id: string;
             errors?: {
                 field?: string;
@@ -460,6 +1006,9 @@ export interface components {
         Account: {
             /** Format: uuid */
             id: string;
+            /** @description Номер счёта */
+            number?: string;
+            hold?: components["schemas"]["Money"];
             /** @enum {string} */
             currency: "KZT" | "USD" | "EUR";
             balance: components["schemas"]["Money"];
@@ -469,25 +1018,28 @@ export interface components {
             created_at?: string;
         };
         StatementEntry: {
-            /** Format: uuid */
+            /** @description Непрозрачный идентификатор строки выписки */
             id: string;
             /** Format: date-time */
             created_at: string;
             amount: components["schemas"]["Money"];
             balance_after: components["schemas"]["Money"];
             /** @enum {string} */
-            kind: "transfer_in" | "transfer_out" | "fx" | "interest" | "fee" | "reversal";
+            kind: "transfer_in" | "transfer_out" | "topup" | "fx" | "interest" | "fee" | "reversal";
             description?: string;
         };
         StatementPage: {
             items: components["schemas"]["StatementEntry"][];
             next_cursor?: string | null;
         };
+        /** @description Укажите ровно одно из to_account_id или to_card_number */
         TransferRequest: {
             /** Format: uuid */
             from_account_id: string;
             /** Format: uuid */
-            to_account_id: string;
+            to_account_id?: string;
+            /** @description Номер карты получателя (16 цифр, можно с пробелами) */
+            to_card_number?: string;
             amount: components["schemas"]["Money"];
             comment?: string;
         };
@@ -504,6 +1056,103 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        Card: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            account_id: string;
+            /** @enum {string} */
+            brand: "visa" | "mastercard";
+            last4: string;
+            /** @example •••• •••• •••• 1234 */
+            masked_number: string;
+            /** @example 11/30 */
+            expiry: string;
+            holder_name: string;
+            /** @enum {string} */
+            status: "active" | "frozen" | "closed";
+            /** Format: date-time */
+            created_at?: string;
+        };
+        CardIssued: components["schemas"]["Card"] & {
+            /** @description Полный номер, показывается один раз */
+            pan: string;
+            /** @description Показывается один раз */
+            cvv: string;
+        };
+        CardIssueRequest: {
+            /** Format: uuid */
+            account_id: string;
+            /**
+             * @default visa
+             * @enum {string}
+             */
+            brand: "visa" | "mastercard";
+            /**
+             * @description Латиница, 2-26 символов
+             * @example ALICE TEST
+             */
+            holder_name?: string;
+        };
+        KycSubmitRequest: {
+            full_name: string;
+            iin: string;
+            /**
+             * Format: date
+             * @description Клиенту от 18 лет
+             */
+            birth_date: string;
+            document_number: string;
+        };
+        KycApplication: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            user_id: string;
+            /** Format: email */
+            email: string;
+            full_name: string;
+            iin: string;
+            /** Format: date */
+            birth_date: string;
+            document_number: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected";
+            reason?: string;
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: date-time */
+            decided_at?: string | null;
+        };
+        FxRate: {
+            /** @enum {string} */
+            from_currency: "KZT" | "USD" | "EUR";
+            /** @enum {string} */
+            to_currency: "KZT" | "USD" | "EUR";
+            /**
+             * Format: int64
+             * @description курс = rate_scaled / scale
+             */
+            rate_scaled: number;
+            /** @example 1000000 */
+            scale: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        FxRateList: {
+            items: components["schemas"]["FxRate"][];
+        };
+        FxConvertRequest: {
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            to_currency: "KZT" | "USD" | "EUR";
+        };
+        FxConvertResult: {
+            from: components["schemas"]["Money"];
+            to: components["schemas"]["Money"];
+            /** @description true, если прямого курса нет и считали через KZT */
+            via_kzt: boolean;
+        };
     };
     responses: {
         /** @description Ошибка */
@@ -518,6 +1167,7 @@ export interface components {
         };
     };
     parameters: {
+        CardId: string;
         AccountId: string;
         IdempotencyKey: string;
     };

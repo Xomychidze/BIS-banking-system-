@@ -92,6 +92,26 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/Account' }
         '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [accounts]
+      summary: Открыть счёт в валюте (нужен KYC, до 5 счетов)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currency]
+              properties:
+                currency: { type: string, enum: [KZT, USD, EUR] }
+      responses:
+        '201':
+          description: Счёт открыт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /accounts/{accountId}:
     get:
       tags: [accounts]
@@ -157,6 +177,201 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Transfer' }
         '404': { $ref: '#/components/responses/Problem' }
+  /accounts/{accountId}/topup:
+    post:
+      tags: [accounts]
+      summary: Демо-пополнение счёта из кассы банка (клиент своего, сотрудник любого)
+      parameters:
+        - { $ref: '#/components/parameters/AccountId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { $ref: '#/components/schemas/Money' }
+      responses:
+        '201':
+          description: Счёт после пополнения
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /cards:
+    get:
+      tags: [cards]
+      summary: Карты текущего клиента (без закрытых)
+      responses:
+        '200':
+          description: Список карт
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Card' }
+    post:
+      tags: [cards]
+      summary: Выпустить виртуальную карту на свой счёт (нужен KYC)
+      description: Полный номер и CVV возвращаются ОДИН раз и нигде не хранятся.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardIssueRequest' }
+      responses:
+        '201':
+          description: Карта выпущена
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CardIssued' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /cards/{cardId}:
+    get:
+      tags: [cards]
+      summary: Одна карта (чужая даёт 404)
+      parameters:
+        - { $ref: '#/components/parameters/CardId' }
+      responses:
+        '200':
+          description: Карта
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Card' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /cards/{cardId}/freeze:
+    post:
+      tags: [cards]
+      summary: Заморозить карту
+      parameters:
+        - { $ref: '#/components/parameters/CardId' }
+      responses:
+        '200':
+          description: Карта
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Card' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /cards/{cardId}/unfreeze:
+    post:
+      tags: [cards]
+      summary: Разморозить карту
+      parameters:
+        - { $ref: '#/components/parameters/CardId' }
+      responses:
+        '200':
+          description: Карта
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Card' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /cards/{cardId}/close:
+    post:
+      tags: [cards]
+      summary: Закрыть карту (необратимо)
+      parameters:
+        - { $ref: '#/components/parameters/CardId' }
+      responses:
+        '200':
+          description: Карта
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Card' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /kyc/applications:
+    post:
+      tags: [kyc]
+      summary: Клиент подаёт заявку на проверку личности
+      description: Нельзя, если заявка уже на проверке или KYC одобрен (409). После отказа можно подать заново.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KycSubmitRequest' }
+      responses:
+        '201':
+          description: Заявка принята
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KycApplication' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    get:
+      tags: [kyc]
+      summary: Очередь заявок (оператор, админ)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+      responses:
+        '200':
+          description: Заявки, новые сверху
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/KycApplication' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /kyc/applications/mine:
+    get:
+      tags: [kyc]
+      summary: Моя последняя заявка (клиент)
+      responses:
+        '200':
+          description: Заявка или null
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [item]
+                properties:
+                  item:
+                    nullable: true
+                    allOf:
+                      - { $ref: '#/components/schemas/KycApplication' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /kyc/applications/{applicationId}/decision:
+    post:
+      tags: [kyc]
+      summary: Решение оператора (одобрить или отклонить с причиной)
+      parameters:
+        - { name: applicationId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approved, rejected] }
+                reason: { type: string, maxLength: 500, description: "Обязательна при rejected" }
+      responses:
+        '200':
+          description: Заявка после решения
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KycApplication' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /fx/rates:
     get:
       tags: [fx]
@@ -190,6 +405,7 @@ components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
+    CardId: { name: cardId, in: path, required: true, schema: { type: string, format: uuid } }
     AccountId:
       name: accountId
       in: path
@@ -240,6 +456,13 @@ components:
             - idempotency_key_required
             - idempotency_conflict
             - rate_limited
+            - not_found
+            - conflict
+            - method_not_allowed
+            - account_frozen
+            - card_not_found
+            - limit_exceeded
+            - service_unavailable
             - internal_error
         correlation_id: { type: string }
         errors:
@@ -282,6 +505,8 @@ components:
       required: [id, currency, balance, status]
       properties:
         id: { type: string, format: uuid }
+        number: { type: string, description: "Номер счёта" }
+        hold: { $ref: '#/components/schemas/Money' }
         currency: { type: string, enum: [KZT, USD, EUR] }
         balance: { $ref: '#/components/schemas/Money' }
         status: { type: string, enum: [active, frozen, closed] }
@@ -290,11 +515,11 @@ components:
       type: object
       required: [id, created_at, amount, balance_after, kind]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, description: "Непрозрачный идентификатор строки выписки" }
         created_at: { type: string, format: date-time }
         amount: { $ref: '#/components/schemas/Money' }
         balance_after: { $ref: '#/components/schemas/Money' }
-        kind: { type: string, enum: [transfer_in, transfer_out, fx, interest, fee, reversal] }
+        kind: { type: string, enum: [transfer_in, transfer_out, topup, fx, interest, fee, reversal] }
         description: { type: string }
     StatementPage:
       type: object
@@ -306,10 +531,12 @@ components:
         next_cursor: { type: string, nullable: true }
     TransferRequest:
       type: object
-      required: [from_account_id, to_account_id, amount]
+      required: [from_account_id, amount]
+      description: Укажите ровно одно из to_account_id или to_card_number
       properties:
         from_account_id: { type: string, format: uuid }
         to_account_id: { type: string, format: uuid }
+        to_card_number: { type: string, description: "Номер карты получателя (16 цифр, можно с пробелами)" }
         amount: { $ref: '#/components/schemas/Money' }
         comment: { type: string, maxLength: 140 }
     Transfer:
@@ -322,6 +549,57 @@ components:
         amount: { $ref: '#/components/schemas/Money' }
         status: { type: string, enum: [completed, flagged, rejected] }
         created_at: { type: string, format: date-time }
+    Card:
+      type: object
+      required: [id, account_id, brand, last4, masked_number, expiry, holder_name, status]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        brand: { type: string, enum: [visa, mastercard] }
+        last4: { type: string }
+        masked_number: { type: string, example: "•••• •••• •••• 1234" }
+        expiry: { type: string, example: "11/30" }
+        holder_name: { type: string }
+        status: { type: string, enum: [active, frozen, closed] }
+        created_at: { type: string, format: date-time }
+    CardIssued:
+      allOf:
+        - { $ref: '#/components/schemas/Card' }
+        - type: object
+          required: [pan, cvv]
+          properties:
+            pan: { type: string, description: "Полный номер, показывается один раз" }
+            cvv: { type: string, description: "Показывается один раз" }
+    CardIssueRequest:
+      type: object
+      required: [account_id]
+      properties:
+        account_id: { type: string, format: uuid }
+        brand: { type: string, enum: [visa, mastercard], default: visa }
+        holder_name: { type: string, description: "Латиница, 2-26 символов", example: "ALICE TEST" }
+    KycSubmitRequest:
+      type: object
+      required: [full_name, iin, birth_date, document_number]
+      properties:
+        full_name: { type: string, minLength: 2, maxLength: 200 }
+        iin: { type: string, pattern: '^[0-9]{12}$' }
+        birth_date: { type: string, format: date, description: "Клиенту от 18 лет" }
+        document_number: { type: string, pattern: '^[A-Za-z0-9]{5,20}$' }
+    KycApplication:
+      type: object
+      required: [id, user_id, email, full_name, iin, birth_date, document_number, status, submitted_at]
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        full_name: { type: string }
+        iin: { type: string }
+        birth_date: { type: string, format: date }
+        document_number: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+        reason: { type: string }
+        submitted_at: { type: string, format: date-time }
+        decided_at: { type: string, format: date-time, nullable: true }
     FxRate:
       type: object
       required: [from_currency, to_currency, rate_scaled, scale, updated_at]

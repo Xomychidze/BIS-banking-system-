@@ -1,0 +1,69 @@
+<h1 class="title">Переводы</h1>
+
+@if (loading() && accounts().length === 0) {
+  <p class="muted">Загрузка…</p>
+} @else if (loadError()) {
+  <div class="card"><p>{{ loadError() }}</p><button mat-stroked-button (click)="load()">Повторить</button></div>
+} @else if (active().length === 0) {
+  <div class="card"><p class="muted">Нет активных счетов. Откройте счёт на главной странице.</p></div>
+} @else {
+  @if (done(); as t) {
+    <section class="ok">
+      <span class="material-symbols-outlined">check_circle</span>
+      <div>
+        <b>Перевод выполнен: {{ formatMoney(t.amount.amount_minor, t.amount.currency) }}</b>
+        <p>Номер операции {{ t.id }}</p>
+      </div>
+      <button mat-button (click)="done.set(null)">Закрыть</button>
+    </section>
+  }
+
+  <form class="card" (ngSubmit)="send()">
+    <div class="tabs">
+      <button type="button" [class.on]="mode() === 'own'" (click)="setMode('own')">Между своими счетами</button>
+      <button type="button" [class.on]="mode() === 'card'" (click)="setMode('card')">На карту</button>
+    </div>
+
+    <label>Списать со счёта
+      <select [ngModel]="fromId()" (ngModelChange)="setFrom($event)" name="from">
+        @for (a of active(); track a.id) {
+          <option [value]="a.id">{{ a.currency }} · {{ formatMoney(a.balance.amount_minor, a.balance.currency) }} · •••• {{ (a.number ?? a.id).slice(-4) }}</option>
+        }
+      </select>
+    </label>
+
+    @if (mode() === 'own') {
+      <label>Зачислить на счёт
+        <select [ngModel]="toId()" (ngModelChange)="toId.set($event); touch()" name="to">
+          <option value="" disabled>Выберите счёт</option>
+          @for (a of targets(); track a.id) {
+            <option [value]="a.id">{{ a.currency }} · {{ formatMoney(a.balance.amount_minor, a.balance.currency) }} · •••• {{ (a.number ?? a.id).slice(-4) }}</option>
+          }
+        </select>
+      </label>
+      @if (targets().length === 0) {
+        <p class="muted">Нужен второй активный счёт в той же валюте. Откройте его на главной.</p>
+      }
+    } @else {
+      <label>Номер карты получателя
+        <input [ngModel]="cardText()" (ngModelChange)="setCard($event)" name="card" inputmode="numeric"
+               placeholder="0000 0000 0000 0000" autocomplete="off" />
+      </label>
+    }
+
+    <label>Сумма, {{ from()?.currency }}
+      <input [ngModel]="amountText()" (ngModelChange)="amountText.set($event); touch()" name="amount" inputmode="decimal" placeholder="1500,00" />
+    </label>
+
+    <label>Комментарий (необязательно)
+      <input [ngModel]="comment()" (ngModelChange)="comment.set($event); touch()" name="comment" maxlength="140" />
+    </label>
+
+    @if (error()) { <p class="err">{{ error() }}</p> }
+    @else if (problem() && (amountText() || cardText())) { <p class="hint">{{ problem() }}</p> }
+
+    <button mat-flat-button type="submit" [disabled]="!!problem() || sending()">
+      {{ sending() ? 'Отправляем…' : 'Перевести' }}
+    </button>
+  </form>
+}

@@ -4,3 +4,8 @@
   --mat-button-outlined-label-text-color: light-dark(#c62828, #f87171);
   --mat-button-outlined-outline-color: light-dark(#c62828, #f87171);
 }
+.info { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 8px; font-size: 14px;
+  dt { color: var(--mat-sys-on-surface-variant); } dd { margin: 0; font-variant-numeric: tabular-nums; } }
+.reason { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; color: var(--mat-sys-on-surface-variant);
+  textarea { padding: 10px 12px; border-radius: 12px; font: inherit; font-size: 14px; resize: vertical; color: var(--mat-sys-on-surface);
+    border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-high); } }
