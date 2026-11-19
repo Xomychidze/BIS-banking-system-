@@ -15,6 +15,7 @@ def health(_request):
 urlpatterns = [
     path("health", health),
     path("api/v1/", include("apps.users.urls")),
+    path("api/v1/", include("apps.kyc.urls")),
     path("internal/v1/users/<uuid:user_id>/kyc", UserKycView.as_view()),  # только для bank, наружу не публиковать
     re_path(r"^.*$", not_found_view),  # всегда последним
 ]
