@@ -26,6 +26,11 @@ export class AuthService {
     );
   }
 
+  /** Перечитать профиль (например, после решения по KYC). */
+  reloadUser() {
+    return this.api.me().pipe(tap(u => this.user.set(u)));
+  }
+
   /** Один общий refresh на все параллельные запросы, получившие 401 */
   refresh(): Observable<string> {
     if (!this.refreshing$) {

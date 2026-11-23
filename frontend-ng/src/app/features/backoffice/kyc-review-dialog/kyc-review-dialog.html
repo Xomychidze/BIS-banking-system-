@@ -1,10 +1,24 @@
-<h2 mat-dialog-title>{{ app.name }}</h2>
+<h2 mat-dialog-title>{{ app.full_name }}</h2>
 <mat-dialog-content>
-  <p class="meta">{{ app.email }}</p>
-  <p class="meta">Заявка подана {{ app.submittedAt }}</p>
+  <dl class="info">
+    <dt>Email</dt><dd>{{ app.email }}</dd>
+    <dt>ИИН</dt><dd>{{ app.iin }}</dd>
+    <dt>Дата рождения</dt><dd>{{ app.birth_date | date: 'dd.MM.yyyy' }}</dd>
+    <dt>Документ</dt><dd>{{ app.document_number }}</dd>
+    <dt>Подана</dt><dd>{{ app.submitted_at | date: 'dd.MM.yyyy, HH:mm' }}</dd>
+  </dl>
+  @if (rejecting()) {
+    <label class="reason">Причина отказа (увидит клиент)
+      <textarea rows="3" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)" placeholder="Например: фото документа нечитаемо"></textarea>
+    </label>
+  }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <button mat-button mat-dialog-close>Отмена</button>
-  <button mat-stroked-button class="danger" [mat-dialog-close]="'rejected'">Отклонить</button>
-  <button mat-flat-button [mat-dialog-close]="'approved'">Одобрить</button>
+  <button mat-stroked-button class="danger" [disabled]="rejecting() && reason().trim().length < 3" (click)="reject()">
+    {{ rejecting() ? 'Подтвердить отказ' : 'Отклонить' }}
+  </button>
+  @if (!rejecting()) {
+    <button mat-flat-button (click)="approve()">Одобрить</button>
+  }
 </mat-dialog-actions>

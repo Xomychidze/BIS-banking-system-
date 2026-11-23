@@ -1,10 +1,13 @@
-"""ПУБЛИЧНЫЙ service-слой core. Единственная точка входа для lending и других модулей.
-Сейчас это заглушки: сигнатуры зафиксированы, реализацию пишет Тимур.
-Пока тела бросают NotImplementedError, используйте моки в тестах."""
+"""ПУБЛИЧНЫЙ service-слой core. Единственная точка входа для lending и других модулей
+(import-linter запрещает им импортировать остальное из apps.core).
+"""
 from dataclasses import dataclass
 from uuid import UUID
 
 from py_common.money import Money
+
+from ..models import Account, AccountKind
+from . import ledger
 
 
 @dataclass(frozen=True)
@@ -28,21 +31,44 @@ class TransferRef:
 @dataclass(frozen=True)
 class Posting:
     account_id: UUID
-    amount: Money  # знак: плюс это кредит счёта, минус это дебет; сумма по валюте равна 0
+    amount: Money  # знак: плюс это зачисление, минус это списание; сумма по валюте равна 0
 
 
 def open_account(owner_id: UUID, currency: str) -> AccountRef:
-    raise NotImplementedError
+    account = ledger.open_account(owner_id, currency)
+    return AccountRef(account.id, account.owner_id, account.currency)
 
 
 def post_entry(postings: list[Posting], description: str, idempotency_key: str) -> JournalEntryRef:
-    """Провести запись ledger. Сумма проводок по каждой валюте должна быть 0."""
-    raise NotImplementedError
+    """Провести запись ledger (для кредитов и депозитов). Вызывать внутри transaction.atomic()
+    своей операции; идемпотентность обеспечивает вызывающий (UNIQUE на своём договоре/дате)."""
+    from django.db import transaction
 
+    from ..models import JournalEntryKind
 
-def transfer(from_id: UUID, to_id: UUID, money: Money, idempotency_key: str) -> TransferRef:
-    raise NotImplementedError
+    with transaction.atomic():
+        ids = sorted({p.account_id for p in postings}, key=str)
+        locked = {a.id: a for a in Account.objects.select_for_update().filter(id__in=ids).order_by("id")}
+        pairs = []
+        for p in postings:
+            account = locked.get(p.account_id)
+            if account is None:
+                raise ValueError(f"account {p.account_id} not found")
+            if account.currency != p.amount.currency:
+                raise ValueError("currency mismatch")
+            pairs.append((account, p.amount.amount_minor))
+        entry = ledger.post_entry(kind=JournalEntryKind.TRANSFER, description=description, postings=pairs)
+    return JournalEntryRef(entry.id)
 
 
 def get_balance(account_id: UUID) -> Money:
-    raise NotImplementedError
+    account = Account.objects.get(id=account_id)
+    return Money(account.balance_minor, account.currency)
+
+
+def system_account_id(currency: str) -> UUID:
+    """Касса банка по валюте: сюда уходят проценты и погашения, отсюда выдаются кредиты."""
+    from django.db import transaction
+
+    with transaction.atomic():
+        return ledger._system_account(currency).id  # noqa: SLF001

@@ -38,7 +38,9 @@ h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
   .mark { right: -20px; opacity: .35; }
   h1 { font-size: 26px; }
 }
-.section { margin: 0 0 16px; font-size: 18px; font-weight: 600; }
+.section { margin: 0; font-size: 18px; font-weight: 600; }
+.section-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.topup { position: relative; z-index: 1; align-self: flex-start; }
 
 .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 
@@ -198,3 +200,6 @@ h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
   filter: drop-shadow(0 10px 24px rgb(0 0 0 / .45));
   pointer-events: none;
 }
+.kyc-banner { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; padding: 14px 20px; border-radius: 16px; text-decoration: none; color: inherit;
+  border: 1px solid #fbbf24; background: color-mix(in srgb, #fbbf24 10%, transparent);
+  span:nth-child(2) { flex: 1; font-size: 15px; } .material-symbols-outlined { color: #fbbf24; } }

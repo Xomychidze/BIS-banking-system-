@@ -1,0 +1,20 @@
+:host { display: block; max-width: 560px; }
+.title { margin: 0 0 20px; font-size: 28px; font-weight: 700; }
+.muted, .hint { color: var(--mat-sys-on-surface-variant); font-size: 14px; margin: 0; }
+.err { color: #f87171; margin: 0; }
+.card {
+  display: grid; gap: 16px; padding: 24px; border-radius: var(--app-radius);
+  background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant);
+}
+.tabs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: var(--mat-sys-surface-container-high);
+  button { flex: 1; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; cursor: pointer;
+    &.on { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font-weight: 600; } } }
+label { display: grid; gap: 6px; font-size: 13px; color: var(--mat-sys-on-surface-variant); }
+select, input {
+  padding: 12px; border-radius: 12px; font: inherit; font-size: 16px; color: var(--mat-sys-on-surface);
+  border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-high);
+}
+.ok { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; padding: 16px 20px; border-radius: 16px;
+  border: 1px solid var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+  .material-symbols-outlined { color: var(--mat-sys-primary); font-size: 30px; }
+  div { flex: 1; min-width: 0; } p { margin: 2px 0 0; font-size: 12px; color: var(--mat-sys-on-surface-variant); word-break: break-all; } }

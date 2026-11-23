@@ -2,12 +2,15 @@ import os
 from pathlib import Path
 
 from py_common.env import load_env
+from py_common.jsonlog import build_logging_config
+from py_common.safety import get_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_env(BASE_DIR)  # ищет .env вверх по дереву (корень api/)
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only")
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*" if DEBUG else "localhost").split(",")
+SECRET_KEY = get_secret_key(DEBUG)  # вне DEBUG без настоящего ключа сервис не стартует
+ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")
+LOGGING = build_logging_config("bank")
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
@@ -22,9 +25,16 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "py_common.correlation.CorrelationIdMiddleware",
+    "py_common.jsonlog.RequestLogMiddleware",  # строго после CorrelationId
+    "py_common.middleware.NoStoreMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+X_FRAME_OPTIONS = "DENY"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+# CORS не нужен: в dev фронт ходит через proxy.conf.json, в проде всё за одним Caddy
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
@@ -45,8 +55,9 @@ DATABASES = {
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "py_common.problem.problem_exception_handler",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_AUTHENTICATION_CLASSES": [],  # TODO (Тимур): JWT
-    "DEFAULT_PERMISSION_CLASSES": [],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["py_common.drf_auth.JWTAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
