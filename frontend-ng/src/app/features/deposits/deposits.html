@@ -1,0 +1,93 @@
+<header class="p-hero">
+  <div>
+    <h1>Депозиты</h1>
+    <p>Деньги работают на вас. Вклады застрахованы Казахстанским фондом гарантирования депозитов.</p>
+    <div class="p-hero-stats">
+      <div><small>Ставка до</small><b>16,2%</b></div>
+      <div><small>Сумма от</small><b>50 000 ₸</b></div>
+      <div><small>Гарантия КФГД</small><b>до 20 млн ₸</b></div>
+    </div>
+  </div>
+  <span class="p-hero-icon"><span class="material-symbols-outlined">savings</span></span>
+</header>
+
+<div class="p-section"><h2>Выберите вклад</h2></div>
+<div class="prods">
+  @for (p of products; track p.id) {
+    <button type="button" class="p-tile" [style.--c]="p.color" [class.on]="productId() === p.id" (click)="choose(p)">
+      <div class="t-top">
+        <span class="p-ico"><span class="material-symbols-outlined">{{ p.icon }}</span></span>
+        <span class="rate">{{ pct(p.rate) }}</span>
+      </div>
+      <b>{{ p.title }}</b>
+      <p>{{ p.text }}</p>
+      <div class="feats">
+        <span [class.yes]="p.topup"><span class="material-symbols-outlined">{{ p.topup ? 'check' : 'close' }}</span>Пополнение</span>
+        <span [class.yes]="p.withdraw"><span class="material-symbols-outlined">{{ p.withdraw ? 'check' : 'close' }}</span>Снятие</span>
+      </div>
+    </button>
+  }
+</div>
+
+<div class="p-section"><h2>Калькулятор дохода</h2><small>{{ product().title }}, {{ pct(product().rate) }} годовых</small></div>
+<div class="p-cols">
+  <section class="p-panel">
+    <div class="p-range">
+      <div class="top"><span>Сумма вклада</span><b>{{ tenge(amount()) }}</b></div>
+      <input type="range" [min]="MIN" [max]="MAX" step="50000" [value]="amount()" [style.--pct]="amountPct()"
+             (input)="setAmount($event)" aria-label="Сумма вклада" />
+      <div class="ends"><span>{{ tenge(MIN) }}</span><span>{{ tenge(MAX) }}</span></div>
+    </div>
+
+    <div class="p-field">
+      <span>Срок</span>
+      <div class="p-seg">
+        @for (t of product().terms; track t) {
+          <button type="button" [class.on]="term() === t" (click)="term.set(t)">{{ t }} мес.</button>
+        }
+      </div>
+    </div>
+
+    @if (product().topup) {
+      <div class="p-range">
+        <div class="top"><span>Пополнять каждый месяц</span><b>{{ tenge(monthlyTopup()) }}</b></div>
+        <input type="range" min="0" max="500000" step="10000" [value]="monthlyTopup()"
+               [style.--pct]="(monthlyTopup() / 5000) + '%'" (input)="setTopup($event)" aria-label="Ежемесячное пополнение" />
+        <div class="ends"><span>0 ₸</span><span>500 000 ₸</span></div>
+      </div>
+    }
+
+    <label class="p-switch">
+      <input type="checkbox" [checked]="capitalize()" (change)="capitalize.set(!capitalize())" />
+      <span class="knob"></span>
+      <span class="sw-text"><b>Капитализация</b><small>Проценты каждый месяц добавляются к вкладу и тоже приносят доход</small></span>
+    </label>
+  </section>
+
+  <aside class="side">
+    <div class="p-sum">
+      <small>Через {{ term() }} мес. у вас будет</small>
+      <span class="big">{{ tenge(result().final) }}</span>
+      <svg class="chart" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="dep-g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7df0a5" stop-opacity=".45" />
+            <stop offset="1" stop-color="#7df0a5" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <polygon [attr.points]="chart().area" fill="url(#dep-g)" />
+        <polyline [attr.points]="chart().line" fill="none" stroke="#7df0a5" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+      </svg>
+      <ul class="p-kv light">
+        <li><span>Доход</span><b class="accent">+{{ tenge(result().interest) }}</b></li>
+        <li><span>Вы вложите</span><b>{{ tenge(result().invested) }}</b></li>
+        <li><span>Эффективная ставка</span><b>{{ pct(effective()) }}</b></li>
+      </ul>
+    </div>
+    <button class="p-btn block" (click)="open()"><span class="material-symbols-outlined">add_circle</span>Открыть вклад</button>
+  </aside>
+</div>
+
+@if (toast.text(); as t) {
+  <div class="p-toast"><span class="material-symbols-outlined">info</span>{{ t }}</div>
+}

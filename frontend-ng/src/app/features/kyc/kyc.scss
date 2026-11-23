@@ -1,13 +1,51 @@
-:host { display: block; max-width: 560px; }
-.title { margin: 0 0 20px; font-size: 28px; font-weight: 700; }
-.muted { margin: 0; font-size: 14px; color: var(--mat-sys-on-surface-variant); }
-.err { color: #f87171; margin: 0; font-size: 13px; }
-.card { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; padding: 20px 22px; border-radius: var(--app-radius);
-  background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant);
-  div { flex: 1; min-width: 0; } p { margin: 4px 0 0; font-size: 14px; color: var(--mat-sys-on-surface-variant); }
-  .material-symbols-outlined { font-size: 32px; }
-  &.ok .material-symbols-outlined { color: var(--mat-sys-primary); } &.wait .material-symbols-outlined { color: #fbbf24; } &.bad .material-symbols-outlined { color: #f87171; } }
-.form { display: grid; align-items: stretch; gap: 16px; }
-label { display: grid; gap: 6px; font-size: 13px; color: var(--mat-sys-on-surface-variant); }
-input { padding: 12px; border-radius: 12px; font: inherit; font-size: 16px; color: var(--mat-sys-on-surface);
-  border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-high); }
+.p-spin.dark { border-color: color-mix(in srgb, var(--mat-sys-primary) 30%, transparent); border-top-color: var(--mat-sys-primary); width: 28px; height: 28px; }
+em { font-style: normal; opacity: .6; margin-left: 4px; }
+.mono { letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.ferr { font-size: 13px; color: #f87171; }
+
+/* шаги */
+.steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 24px; padding: 0; list-style: none;
+  li {
+    position: relative; display: flex; align-items: center; gap: 12px; padding: 16px 18px;
+    border-radius: 18px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container);
+    div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    b { font-size: 14px; }
+    small { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+  }
+  .dot {
+    display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%;
+    font-weight: 700; font-size: 14px;
+    color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container-high);
+    .material-symbols-outlined { font-size: 20px; font-weight: 700; }
+  }
+  li.now { border-color: var(--mat-sys-primary);
+    .dot { color: #04281c; background: linear-gradient(135deg, #2dd68f, #7df0a5); } }
+  li.done .dot { color: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent); }
+  li.bad { border-color: #f87171; .dot { color: #fff; background: #f87171; } }
+}
+@media (max-width: 700px) { .steps { grid-template-columns: 1fr; } }
+
+/* итоговые состояния */
+.state {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  padding: 44px 24px; border-radius: var(--app-radius);
+  border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container);
+  h2 { margin: 6px 0 0; font-size: 22px; }
+  p { margin: 0 0 8px; max-width: 440px; color: var(--mat-sys-on-surface-variant); }
+  &.ok { border-color: rgb(52 211 153 / .35);
+    background: radial-gradient(ellipse 60% 80% at 50% 0%, rgb(52 211 153 / .14), transparent 70%), var(--mat-sys-surface-container); }
+  &.wait { border-color: rgb(251 191 36 / .35);
+    background: radial-gradient(ellipse 60% 80% at 50% 0%, rgb(251 191 36 / .1), transparent 70%), var(--mat-sys-surface-container); }
+}
+.big-ico {
+  display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%;
+  .material-symbols-outlined { font-size: 40px; }
+  .ok & { color: #04281c; background: linear-gradient(135deg, #2dd68f, #7df0a5); box-shadow: 0 12px 30px -10px rgb(52 211 153 / .6); }
+  .wait & { color: #fbbf24; background: rgb(251 191 36 / .14); animation: pulse 2s ease-in-out infinite; }
+}
+@keyframes pulse { 50% { box-shadow: 0 0 0 12px rgb(251 191 36 / 0); } 0% { box-shadow: 0 0 0 0 rgb(251 191 36 / .35); } }
+
+.aside { display: flex; flex-direction: column; gap: 20px; }
+.why { gap: 14px; }
+.w { display: flex; align-items: center; gap: 12px; p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--mat-sys-on-surface-variant); } }

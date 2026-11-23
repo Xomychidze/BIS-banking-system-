@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -7,6 +7,7 @@ import { errorMessage } from '../../core/api/errors';
 import type { Account } from '../../core/api/models';
 import { formatMoney } from '../../shared/format-money';
 import { parseMoney } from '../../shared/parse-money';
+import { CURRENCY_SYMBOL, QUICK_AMOUNTS, groupDigits } from '../../shared/money-ui';
 
 const CURRENCIES: { code: Account['currency']; name: string }[] = [
   { code: 'KZT', name: 'Тенге' },
@@ -61,46 +62,42 @@ export class OpenAccountDialog {
 /** Демо-пополнение. Idempotency-Key живёт, пока сумма не менялась: повтор после обрыва связи не задвоит деньги. */
 @Component({
   selector: 'app-topup-dialog',
-  imports: [MatDialogModule, MatButtonModule, FormsModule],
-  styles: `.in{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;font:inherit;font-size:18px;
-      border:1px solid var(--mat-sys-outline-variant);background:var(--mat-sys-surface-container-high);color:inherit}
-    .hint{margin:8px 0 0;font-size:13px;color:var(--mat-sys-on-surface-variant)}
-    .err{color:#f87171;margin:8px 0 0;font-size:14px}`,
-  template: `
-    <h2 mat-dialog-title>Пополнить счёт</h2>
-    <mat-dialog-content>
-      <input class="in" inputmode="decimal" placeholder="Сумма, {{ data.currency }}" autofocus
-             [ngModel]="text()" (ngModelChange)="changed($event)" />
-      <p class="hint">Демо-режим: деньги зачисляются из кассы банка. Баланс сейчас: {{ fmt(data.balance.amount_minor) }}</p>
-      @if (error()) { <p class="err">{{ error() }}</p> }
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Отмена</button>
-      <button mat-flat-button [disabled]="loading() || minor() === null || minor() === 0" (click)="go()">
-        {{ loading() ? 'Зачисляем…' : 'Пополнить' }}
-      </button>
-    </mat-dialog-actions>`,
+  imports: [MatDialogModule, FormsModule],
+  templateUrl: './topup-dialog.html',
+  styleUrl: './topup-dialog.scss',
 })
 export class TopupDialog {
   private api = inject(ApiService);
   private ref = inject(MatDialogRef<TopupDialog, Account>);
   protected data = inject<Account>(MAT_DIALOG_DATA);
+  protected name = CURRENCIES.find(c => c.code === this.data.currency)?.name ?? this.data.currency;
+  protected last4 = (this.data.number ?? this.data.id).slice(-4);
+  protected symbol = CURRENCY_SYMBOL[this.data.currency];
+  protected quick = QUICK_AMOUNTS[this.data.currency];
   text = signal('');
   loading = signal(false);
   error = signal<string | null>(null);
   private key = crypto.randomUUID();
 
-  minor = () => parseMoney(this.text());
+  minor = computed(() => parseMoney(this.text()));
+  valid = computed(() => !!this.minor());
+  invalid = computed(() => this.text().trim() !== '' && !this.valid());
   fmt = (n: number) => formatMoney(n, this.data.currency);
+  group = groupDigits;
 
   changed(v: string) {
     this.text.set(v);
+    this.error.set(null);
     this.key = crypto.randomUUID(); // другая сумма = другая операция = новый ключ
+  }
+
+  pick(q: number) {
+    this.changed(this.group(q));
   }
 
   go() {
     const m = this.minor();
-    if (!m) return;
+    if (!m || this.loading()) return;
     this.loading.set(true);
     this.error.set(null);
     this.api.topup(this.data.id, { amount_minor: m, currency: this.data.currency }, this.key).subscribe({
