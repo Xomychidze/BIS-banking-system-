@@ -1,0 +1,78 @@
+<header class="p-hero profile">
+  <span class="avatar">{{ initials() }}</span>
+  <div class="who">
+    <h1>{{ user()?.full_name || 'Без имени' }}</h1>
+    <p>{{ user()?.email }}</p>
+    <div class="tags">
+      <span class="tag"><span class="material-symbols-outlined">person</span>{{ ROLE[user()?.role ?? 'client'] }}</span>
+      <span class="tag" [attr.data-k]="kyc().cls"><span class="material-symbols-outlined">{{ kyc().icon }}</span>Верификация: {{ kyc().text }}</span>
+    </div>
+  </div>
+</header>
+
+<div class="cols">
+  <div class="col">
+    <section class="p-panel">
+      <div class="p-panel-head"><span class="p-ico"><span class="material-symbols-outlined">palette</span></span><h3>Оформление</h3></div>
+      <div class="themes">
+        <button type="button" class="th dark" [class.on]="theme.dark()" (click)="theme.set(true)">
+          <span class="pv"><i></i><i></i><i></i></span>
+          <span><span class="material-symbols-outlined">dark_mode</span>Тёмная</span>
+        </button>
+        <button type="button" class="th light" [class.on]="!theme.dark()" (click)="theme.set(false)">
+          <span class="pv"><i></i><i></i><i></i></span>
+          <span><span class="material-symbols-outlined">light_mode</span>Светлая</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="p-panel">
+      <div class="p-panel-head"><span class="p-ico" style="--c:#3b82f6"><span class="material-symbols-outlined">notifications</span></span><h3>Уведомления</h3></div>
+      <label class="p-switch">
+        <input type="checkbox" [checked]="prefs().push" (change)="toggle('push')" />
+        <span class="knob"></span>
+        <span class="sw-text"><b>Push-уведомления</b><small>Списания, зачисления и вход в аккаунт</small></span>
+      </label>
+      <label class="p-switch">
+        <input type="checkbox" [checked]="prefs().email" (change)="toggle('email')" />
+        <span class="knob"></span>
+        <span class="sw-text"><b>Письма на почту</b><small>Выписки и важные изменения условий</small></span>
+      </label>
+      <label class="p-switch">
+        <input type="checkbox" [checked]="prefs().promo" (change)="toggle('promo')" />
+        <span class="knob"></span>
+        <span class="sw-text"><b>Акции и предложения</b><small>Персональные ставки и кешбэк</small></span>
+      </label>
+      <p class="p-muted small">Демо: настройки запоминаются в этом браузере, сами уведомления пока не отправляются.</p>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="p-panel">
+      <div class="p-panel-head"><span class="p-ico" style="--c:#fbbf24"><span class="material-symbols-outlined">shield_lock</span></span><h3>Безопасность</h3></div>
+      <ul class="rows">
+        <li>
+          <span class="material-symbols-outlined">password</span>
+          <div><b>Пароль</b><small>Рекомендуем менять раз в полгода</small></div>
+          <button class="p-btn-ghost" (click)="soon('Смена пароля')">Изменить</button>
+        </li>
+        <li>
+          <span class="material-symbols-outlined">phonelink_lock</span>
+          <div><b>Двухфакторная защита</b><small>Код из SMS при входе</small></div>
+          <button class="p-btn-ghost" (click)="soon('Двухфакторная защита')">Включить</button>
+        </li>
+        <li>
+          <span class="material-symbols-outlined">verified_user</span>
+          <div><b>Верификация</b><small>{{ kyc().text }}</small></div>
+          <a class="p-btn-ghost" routerLink="/kyc">Открыть</a>
+        </li>
+      </ul>
+    </section>
+
+    <button class="p-btn-ghost danger out" (click)="logout()"><span class="material-symbols-outlined">logout</span>Выйти из аккаунта</button>
+  </div>
+</div>
+
+@if (toast.text(); as t) {
+  <div class="p-toast"><span class="material-symbols-outlined">info</span>{{ t }}</div>
+}

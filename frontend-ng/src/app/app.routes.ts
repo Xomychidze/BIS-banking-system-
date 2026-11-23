@@ -12,9 +12,12 @@ export const routes: Routes = [
       { path: 'transfer', loadComponent: () => import('./features/transfer/transfer').then(m => m.Transfer) },
       { path: 'kyc', loadComponent: () => import('./features/kyc/kyc').then(m => m.Kyc) },
       { path: 'cards', loadComponent: () => import('./features/cards/cards').then(m => m.Cards) },
-      ...['payments:Платежи', 'loans:Кредиты', 'deposits:Депозиты', 'investments:Инвестиции', 'services:Сервисы', 'settings:Настройки'].map(item => {
-      const [path, title] = item.split(':');
-      return { path, data: { title }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) };}),
+      { path: 'payments', loadComponent: () => import('./features/payments/payments').then(m => m.Payments) },
+      { path: 'loans', loadComponent: () => import('./features/loans/loans').then(m => m.Loans) },
+      { path: 'deposits', loadComponent: () => import('./features/deposits/deposits').then(m => m.Deposits) },
+      { path: 'investments', loadComponent: () => import('./features/investments/investments').then(m => m.Investments) },
+      { path: 'services', loadComponent: () => import('./features/services/services').then(m => m.Services) },
+      { path: 'settings', loadComponent: () => import('./features/settings/settings').then(m => m.Settings) },
       { path: 'dev/msw', loadComponent: () => import('./features/dev/msw-test/msw-test').then(m => m.MswTest) },
       {
           path: 'backoffice',

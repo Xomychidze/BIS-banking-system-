@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api/api.service';
 import { errorMessage, problemOf } from '../../core/api/errors';
@@ -10,9 +9,9 @@ import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-kyc',
-  imports: [DatePipe, FormsModule, MatButtonModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink],
   templateUrl: './kyc.html',
-  styleUrl: './kyc.scss',
+  styleUrls: ['../../shared/page-kit.scss', './kyc.scss'],
 })
 export class Kyc implements OnInit {
   private api = inject(ApiService);
@@ -31,6 +30,13 @@ export class Kyc implements OnInit {
 
   status = computed(() => this.auth.user()?.kyc_status ?? 'none');
   /** Форму показываем, пока заявки нет или последняя отклонена. */
+  protected readonly steps = [
+    { n: 1, title: 'Заполните данные', text: 'ФИО, ИИН и документ' },
+    { n: 2, title: 'Проверка оператором', text: 'Обычно несколько минут' },
+    { n: 3, title: 'Готово', text: 'Все услуги доступны' },
+  ];
+  /** Текущий шаг: 1 — форма, 2 — на проверке (или отклонено), 3 — подтверждено. */
+  step = computed(() => ({ none: 1, rejected: 2, pending: 2, approved: 4 })[this.status()]);
   canSubmit = computed(() => this.status() === 'none' || this.status() === 'rejected');
 
   localProblem = computed(() => {

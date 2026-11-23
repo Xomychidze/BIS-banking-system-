@@ -79,7 +79,7 @@ export class Home implements OnInit {
   }
 
   topup(a: Account) {
-    this.dialog.open(TopupDialog, { width: '400px', data: a }).afterClosed().subscribe(r => r && this.load());
+    this.dialog.open(TopupDialog, { width: '460px', maxWidth: '95vw', data: a, autoFocus: '#topup-amount' }).afterClosed().subscribe(r => r && this.load());
   }
 
   ngOnInit() {
