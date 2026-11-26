@@ -25,10 +25,13 @@
 } @else {
   @if (done(); as t) {
     <section class="receipt">
-      <span class="ok-ico"><span class="material-symbols-outlined">check</span></span>
+      <span class="ok-ico"><span class="material-symbols-outlined">{{ t.status === 'flagged' ? 'schedule' : 'check' }}</span></span>
       <div class="r-text">
-        <small>Перевод выполнен</small>
+        <small>{{ t.status === 'flagged' ? 'Перевод задержан на проверку. Деньги зарезервированы, оператор решит в ближайшее время' : 'Перевод выполнен' }}</small>
         <b>{{ formatMoney(t.amount.amount_minor, t.amount.currency) }}</b>
+        @if (t.status === 'flagged') {
+          @for (r of reasonsOf(t); track r.code) { <small>• {{ r.message }}</small> }
+        }
         <code>№ {{ t.id }}</code>
       </div>
       <button class="p-btn-ghost" (click)="done.set(null)">

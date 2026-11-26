@@ -12,9 +12,11 @@ from django.db import transaction
 from py_common.audit import write_audit
 from py_common.idempotency import idempotent
 from py_common.money import CURRENCY_EXPONENT
-from py_common.problem import ProblemError
+from py_common.problem import ProblemError, problem_response
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.fraud.decision import explain as fraud_explain
 
 from .models import (
     Account,
@@ -94,6 +96,20 @@ def transfer_out(t: Transfer) -> dict:
         "status": t.status,
         "comment": t.comment,
         "created_at": _iso(t.created_at),
+    }
+
+
+def flagged_out(case) -> dict:
+    """Ответ клиенту про задержанный перевод: деньги не списаны, ждут проверки."""
+    return {
+        "id": str(case.id),
+        "from_account_id": str(case.from_account_id),
+        "to_account_id": str(case.to_account_id),
+        "amount": {"amount_minor": case.amount_minor, "currency": case.currency},
+        "status": "flagged",
+        "comment": case.comment,
+        "created_at": _iso(case.created_at),
+        "reasons": [{"code": c, "message": fraud_explain(c)} for c in case.reasons],
     }
 
 
@@ -218,9 +234,16 @@ class TransferCreateView(APIView):
         else:
             to_id = _uuid(to_id_raw, "to_account_id")
 
-        result = ledger.transfer(actor_id=_user_id(request), from_id=from_id, to_id=to_id, amount_minor=amount,
-                                 currency=currency, comment=comment, to_description=to_description)
-        return Response(transfer_out(result), status=201)
+        outcome, result = ledger.submit_transfer(actor_id=_user_id(request), from_id=from_id, to_id=to_id,
+                                                 amount_minor=amount, currency=currency, comment=comment,
+                                                 to_description=to_description)
+        if outcome == "completed":
+            return Response(transfer_out(result), status=201)
+        if outcome == "flagged":
+            return Response(flagged_out(result), status=202)
+        # deny: возвращаем (а не бросаем) ответ, чтобы случай и аудит сохранились вместе с ним
+        return problem_response(request, 422, "fraud_denied", "Перевод отклонён",
+                                detail="Перевод отклонён системой безопасности")
 
 
 class TransferDetailView(APIView):

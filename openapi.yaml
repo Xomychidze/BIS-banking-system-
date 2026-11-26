@@ -45,6 +45,188 @@ paths:
         '403':
           description: Доступ запрещён
 
+  /demo/clock:
+    get:
+      tags: [demo]
+      summary: Банковское время (реальное время плюс сдвиг демо-часов)
+      responses:
+        '200':
+          description: Часы
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoClock' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /demo/clock/advance:
+    post:
+      tags: [demo]
+      summary: Перемотать время вперёд (оператор и админ)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [days]
+              properties:
+                days: { type: integer, minimum: 1, maximum: 366 }
+      responses:
+        '200':
+          description: Часы после перемотки
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoClock' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /demo/clock/reset:
+    post:
+      tags: [demo]
+      summary: Сбросить демо-часы (оператор и админ)
+      responses:
+        '200':
+          description: Часы после сброса
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoClock' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /backoffice/fraud/cases:
+    get:
+      tags: [backoffice]
+      summary: Переводы, задержанные антифродом (оператор и админ)
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string, enum: [pending, released, rejected, all], default: pending } }
+      responses:
+        '200':
+          description: Список
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/FraudCase' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /backoffice/fraud/cases/{caseId}/release:
+    post:
+      tags: [backoffice]
+      summary: Отпустить задержанный перевод (деньги переводятся)
+      parameters:
+        - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FraudDecisionRequest' }
+      responses:
+        '200':
+          description: Случай после решения
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FraudCase' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /backoffice/fraud/cases/{caseId}/reject:
+    post:
+      tags: [backoffice]
+      summary: Отклонить задержанный перевод (резерв снимается)
+      parameters:
+        - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FraudDecisionRequest' }
+      responses:
+        '200':
+          description: Случай после решения
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FraudCase' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /deposits:
+    get:
+      tags: [deposits]
+      summary: Мои вклады (проценты считаются по банковскому времени)
+      responses:
+        '200':
+          description: Список
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Deposit' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [deposits]
+      summary: Открыть вклад со счёта клиента
+      description: Ставку выбирает банк по сроку (до 89 дней 8%, до 179 дней 10%, до 365 дней 12%). Не больше 5 активных вкладов
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account_id, amount, term_days]
+              properties:
+                account_id: { type: string, format: uuid }
+                amount: { $ref: '#/components/schemas/Money' }
+                term_days: { type: integer, minimum: 30, maximum: 365 }
+      responses:
+        '201':
+          description: Вклад открыт, деньги списаны со счёта
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deposit' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /deposits/{depositId}:
+    get:
+      tags: [deposits]
+      summary: Один вклад
+      parameters:
+        - { name: depositId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Вклад
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deposit' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /deposits/{depositId}/close:
+    post:
+      tags: [deposits]
+      summary: Закрыть вклад (в срок вклад и проценты, досрочно только вклад)
+      parameters:
+        - { name: depositId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200':
+          description: Вклад закрыт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deposit' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /backoffice/clients:
     get:
       tags: [backoffice]
@@ -228,6 +410,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Transfer' }
+        '202':
+          description: Задержан антифродом (status flagged). Деньги зарезервированы, ждут решения оператора. В reasons причины
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FlaggedTransfer' }
         '401': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
@@ -619,6 +806,71 @@ components:
         amount: { $ref: '#/components/schemas/Money' }
         status: { type: string, enum: [completed, flagged, rejected] }
         created_at: { type: string, format: date-time }
+    Deposit:
+      type: object
+      required: [id, account_id, amount, rate_bps, term_days, opened_at, matures_at, status, days_elapsed, accrued_interest, expected_interest, matured]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        rate_bps: { type: integer, description: "Годовая ставка в базисных пунктах (1200 = 12%)" }
+        term_days: { type: integer }
+        opened_at: { type: string, format: date-time }
+        matures_at: { type: string, format: date-time }
+        status: { type: string, enum: [active, closed] }
+        days_elapsed: { type: integer }
+        accrued_interest: { $ref: '#/components/schemas/Money' }
+        expected_interest: { $ref: '#/components/schemas/Money' }
+        matured: { type: boolean }
+        closed_at: { type: string, format: date-time, nullable: true }
+        payout: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+    DemoClock:
+      type: object
+      required: [now, real_now, offset_days, offset_seconds]
+      properties:
+        now: { type: string, format: date-time }
+        real_now: { type: string, format: date-time }
+        offset_days: { type: integer }
+        offset_seconds: { type: integer }
+    FraudReason:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, example: amount_high }
+        message: { type: string }
+    FlaggedTransfer:
+      allOf:
+        - { $ref: '#/components/schemas/Transfer' }
+        - type: object
+          required: [reasons]
+          properties:
+            reasons:
+              type: array
+              items: { $ref: '#/components/schemas/FraudReason' }
+    FraudDecisionRequest:
+      type: object
+      properties:
+        note: { type: string, maxLength: 255 }
+    FraudCase:
+      type: object
+      required: [id, status, from_account_id, to_account_id, owner_id, amount, score, reasons, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, released, rejected] }
+        from_account_id: { type: string, format: uuid }
+        to_account_id: { type: string, format: uuid }
+        owner_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        comment: { type: string }
+        score: { type: integer }
+        reasons:
+          type: array
+          items: { $ref: '#/components/schemas/FraudReason' }
+        transfer_id: { type: string, format: uuid, nullable: true }
+        decided_by: { type: string, format: uuid, nullable: true }
+        decision_note: { type: string }
+        created_at: { type: string, format: date-time }
+        decided_at: { type: string, format: date-time, nullable: true }
     Card:
       type: object
       required: [id, account_id, brand, last4, masked_number, expiry, holder_name, status]

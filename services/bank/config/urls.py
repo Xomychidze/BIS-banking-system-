@@ -14,5 +14,7 @@ urlpatterns = [
     path("health", health),
     path("api/v1/", include("apps.fx.urls")),
     path("api/v1/", include("apps.core.urls")),
+    path("api/v1/", include("apps.common.urls")),
+    path("api/v1/", include("apps.lending.urls")),
     re_path(r"^.*$", not_found_view),  # всегда последним
 ]

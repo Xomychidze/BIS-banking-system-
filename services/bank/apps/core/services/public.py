@@ -6,8 +6,9 @@ from uuid import UUID
 
 from py_common.money import Money
 
-from ..models import Account, AccountKind
+from ..models import Account, AccountKind, IdempotencyRecord  # noqa: F401  (для @idempotent в lending)
 from . import ledger
+from .identity_client import require_kyc  # noqa: F401
 
 
 @dataclass(frozen=True)
@@ -72,3 +73,17 @@ def system_account_id(currency: str) -> UUID:
 
     with transaction.atomic():
         return ledger._system_account(currency).id  # noqa: SLF001
+
+
+def get_customer_account(account_id: UUID, owner_id: UUID) -> AccountRef | None:
+    """Счёт клиента, если он принадлежит owner_id (иначе None: чужое неотличимо от несуществующего)."""
+    a = Account.objects.filter(id=account_id, owner_id=owner_id, kind=AccountKind.CUSTOMER).first()
+    return AccountRef(a.id, a.owner_id, a.currency) if a else None
+
+
+def deposits_account_id(currency: str) -> UUID:
+    """Служебный счёт «Депозиты» по валюте (создаётся при первом использовании)."""
+    from django.db import transaction
+
+    with transaction.atomic():
+        return ledger.deposits_account(currency).id

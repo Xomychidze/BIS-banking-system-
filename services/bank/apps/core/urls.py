@@ -1,13 +1,16 @@
 from django.urls import path
 
 from . import views
-from .backoffice import ClientAccountsView
+from .backoffice import ClientAccountsView, FraudCaseDecisionView, FraudCaseListView
 
 urlpatterns = [
     path(
         "backoffice/clients/<uuid:user_id>/accounts",
         ClientAccountsView.as_view(),
     ),
+    path("backoffice/fraud/cases", FraudCaseListView.as_view()),
+    path("backoffice/fraud/cases/<uuid:case_id>/release", FraudCaseDecisionView.as_view(), {"action": "release"}),
+    path("backoffice/fraud/cases/<uuid:case_id>/reject", FraudCaseDecisionView.as_view(), {"action": "reject"}),
     path("accounts", views.AccountListCreateView.as_view()),
     path("accounts/<uuid:account_id>", views.AccountDetailView.as_view()),
     path("accounts/<uuid:account_id>/statement", views.StatementView.as_view()),

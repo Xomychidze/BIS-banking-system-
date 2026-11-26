@@ -5,7 +5,7 @@ import uuid
 
 import psycopg
 import pytest
-from conftest import Bank, connect
+from support import Bank, connect
 
 
 def test_transfer_moves_money_and_trigger_sets_balance_after(bank, app):
