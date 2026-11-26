@@ -12,6 +12,40 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /backoffice/clients:
+    get:
+      tags: [backoffice]
+      summary: Список клиентов для оператора и администратора
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Поиск по части email
+      responses:
+        '200':
+          description: Список клиентов
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, email, full_name, role, kyc_status, created_at]
+                      properties:
+                        id: { type: string, format: uuid }
+                        email: { type: string }
+                        full_name: { type: string }
+                        role: { type: string, enum: [client] }
+                        kyc_status: { type: string }
+                        created_at: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /auth/register:
     post:
       tags: [auth]

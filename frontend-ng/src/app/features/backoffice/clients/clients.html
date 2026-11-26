@@ -1,0 +1,54 @@
+<div class="space-y-6">
+  <div>
+    <h1 class="page-title">Клиенты</h1>
+    <p class="subtitle">Список зарегистрированных клиентов банка</p>
+  </div>
+
+  <form class="search" (ngSubmit)="load()">
+    <input
+      type="search"
+      name="q"
+      [(ngModel)]="q"
+      placeholder="Поиск по email"
+      aria-label="Поиск по email"
+    />
+    <button mat-stroked-button type="submit" [disabled]="loading()">
+      Найти
+    </button>
+  </form>
+
+  @if (error()) {
+    <p class="err">{{ error() }}</p>
+  }
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Email</th>
+          <th>Имя</th>
+          <th>Роль</th>
+          <th>Статус KYC</th>
+          <th>Дата регистрации</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (client of items(); track client.id) {
+          <tr>
+            <td>{{ client.email }}</td>
+            <td>{{ client.full_name }}</td>
+            <td>{{ client.role }}</td>
+            <td>{{ client.kyc_status }}</td>
+            <td>{{ client.created_at | date: 'dd.MM.yyyy HH:mm' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty">
+              {{ loading() ? 'Загрузка...' : 'Клиенты не найдены' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

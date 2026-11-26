@@ -1,8 +1,10 @@
 from django.urls import path
 
 from . import views
+from .backoffice import ClientsView
 
 urlpatterns = [
+    path("backoffice/clients", ClientsView.as_view()),
     path("auth/register", views.RegisterView.as_view()),
     path("auth/login", views.LoginView.as_view()),
     path("auth/refresh", views.RefreshView.as_view()),

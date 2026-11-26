@@ -1,7 +1,31 @@
 {
-  "/api/v1/auth": { "target": "http://127.0.0.1:8002", "secure": false, "changeOrigin": true },
-  "/api/v1/kyc": { "target": "http://127.0.0.1:8002", "secure": false, "changeOrigin": true },
-  "/api/v1/users": { "target": "http://127.0.0.1:8002", "secure": false, "changeOrigin": true },
-  "/api/v1/audit": { "target": "http://127.0.0.1:8002", "secure": false, "changeOrigin": true },
-  "/api/v1": { "target": "http://127.0.0.1:8001", "secure": false, "changeOrigin": true }
+  "/api/v1/backoffice/clients": {
+    "target": "http://localhost:8002",
+    "secure": false
+  },
+  "/api/v1/auth": {
+    "target": "http://127.0.0.1:8002",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/kyc": {
+    "target": "http://127.0.0.1:8002",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/users": {
+    "target": "http://127.0.0.1:8002",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1/audit": {
+    "target": "http://127.0.0.1:8002",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/api/v1": {
+    "target": "http://127.0.0.1:8001",
+    "secure": false,
+    "changeOrigin": true
+  }
 }
