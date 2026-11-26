@@ -113,13 +113,13 @@ def test_problem_exception_handler_business_error():
     [
         (
             ValidationError("Invalid input"),
-            400,
+            422,
             "validation_error",
         ),
         (
             NotFound("Account missing"),
             404,
-            "account_not_found",
+            "not_found",
         ),
     ],
 )
@@ -145,4 +145,6 @@ def test_problem_exception_handler_unknown_error():
         {"request": FakeRequest()},
     )
 
-    assert response is None
+    assert response.status_code == 500
+    assert response.data["code"] == "internal_error"
+    assert response.data["correlation_id"] == "test-123"

@@ -160,15 +160,15 @@ def test_36_to_40_correlation_id_roundtrip(incoming_id):
 @pytest.mark.parametrize(
     "exc, status, code",
     [
-        (ValidationError("bad field"), 400, "validation_error"),
-        (NotFound("not found"), 404, "account_not_found"),
+        (ValidationError("bad field"), 422, "validation_error"),
+        (NotFound("not found"), 404, "not_found"),
         (PermissionDenied("forbidden"), 403, "forbidden"),
         (
             ProblemError("limit_exceeded", "Limit exceeded", 422, "Daily limit reached"),
             422,
             "limit_exceeded",
         ),
-        (ValueError("plain value error"), None, None),
+        (ValueError("plain value error"), 500, "internal_error"),
     ],
 )
 def test_41_to_45_problem_handler_matrix(exc, status, code):

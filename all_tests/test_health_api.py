@@ -1,37 +1,45 @@
-
-import importlib.util
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
-from django.conf import settings
-from django.test import RequestFactory
+
 
 ROOT = Path(__file__).resolve().parents[1]
-
-if not settings.configured:
-    settings.configure(
-        DEFAULT_CHARSET="utf-8",
-    )
 
 
 @pytest.mark.parametrize("service", ["bank", "identity"])
 def test_health_endpoint(service):
-    urls_file = ROOT / "services" / service / "config" / "urls.py"
+    command = [
+        sys.executable,
+        "manage.py",
+        "shell",
+        "-c",
+        """
+from django.test import RequestFactory
+from django.urls import resolve
 
-    spec = importlib.util.spec_from_file_location(
-        f"{service}_health_urls", urls_file
+match = resolve("/health")
+request = RequestFactory().get("/health")
+response = match.func(request)
+
+assert response.status_code == 200
+assert response["Content-Type"].startswith("application/json")
+assert response.content == b'{"status": "ok"}'
+assert match.route == "health"
+""",
+    ]
+
+    result = subprocess.run(
+        command,
+        cwd=ROOT / "services" / service,
+        env=os.environ.copy(),
+        capture_output=True,
+        text=True,
+        timeout=30,
     )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
 
-    request = RequestFactory().get("/health")
-    response = module.health(request)
-
-    assert response.status_code == 200
-    assert response["Content-Type"].startswith("application/json")
-    assert response.content == b'{"status": "ok"}'
-
-    assert any(
-        str(pattern.pattern) == "health"
-        for pattern in module.urlpatterns
+    assert result.returncode == 0, (
+        result.stdout + result.stderr
     )
