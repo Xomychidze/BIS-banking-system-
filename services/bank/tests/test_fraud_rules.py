@@ -23,7 +23,8 @@ def test_крупный_перевод_задерживается_с_причи�
 
 
 def test_чуть_ниже_порога_проходит():
-    assert evaluate(ctx(amount=999_999_99)).action == "allow"
+    assert evaluate(ctx(amount=399_999_99)).action == "allow"
+    assert evaluate(ctx(amount=400_000_00)).action == "flag"
 
 
 def test_очень_крупный_отклоняется():
@@ -52,7 +53,7 @@ def test_новый_получатель_плюс_крупная_сумма_за
 
 
 def test_сумма_за_сутки_выше_лимита():
-    d = evaluate(ctx(amount=500_000_00, sum24=2_600_000_00))
+    d = evaluate(ctx(amount=399_999_99, sum24=2_700_000_00))
     assert d.action == "flag" and d.reasons == ["daily_sum"]
 
 

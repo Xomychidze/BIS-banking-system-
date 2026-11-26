@@ -4,7 +4,7 @@
 """
 from dataclasses import dataclass
 
-LIMIT_AMOUNT_MINOR = 1_000_000_00      # 1 000 000 ₸: крупный перевод
+LIMIT_AMOUNT_MINOR = 400_000_00        # 400 000 ₸: крупный перевод (задержка)
 HIGH_AMOUNT_MINOR = 5_000_000_00       # 5 000 000 ₸: очень крупный, сразу на отказ
 MAX_PER_10MIN = 3                      # больше 3 переводов за 10 минут: частота
 DAILY_SUM_LIMIT_MINOR = 3_000_000_00   # сумма за 24 часа
