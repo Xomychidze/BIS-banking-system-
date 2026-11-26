@@ -26,6 +26,7 @@ export const routes: Routes = [
           children: [ /* как было */ 
           { path: '', pathMatch: 'full', loadComponent: () => import('./features/backoffice/kyc-queue/kyc-queue').then(m => m.KycQueue) },
           { path: 'clients', loadComponent: () => import('./features/backoffice/clients/clients').then(m => m.Clients) },
+          { path: 'clients/:id', loadComponent: () => import('./features/backoffice/client-details/client-details').then(m => m.ClientDetails) },
           { path: 'audit', data: { title: 'Аудит' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
           { path: 'clock', data: { title: 'Демо-часы' }, loadComponent: () => import('./shared/placeholder/placeholder').then(m => m.Placeholder) },
         ],

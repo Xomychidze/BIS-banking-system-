@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +11,7 @@ type Client = paths['/backoffice/clients']['get']['responses'][200]['content']['
 
 @Component({
   selector: 'app-clients',
-  imports: [DatePipe, FormsModule, MatButtonModule],
+  imports: [DatePipe, FormsModule, MatButtonModule, RouterLink],
   templateUrl: './clients.html',
   styleUrl: './clients.scss',
 })

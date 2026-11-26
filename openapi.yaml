@@ -12,6 +12,39 @@ servers:
 security:
   - bearerAuth: []
 paths:
+  /backoffice/clients/{userId}/accounts:
+    get:
+      summary: Просмотр счетов и карт клиента
+      operationId: backofficeClientAccounts
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Счета и карты клиента
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts, cards]
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Account'
+                  cards:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Card'
+        '401':
+          description: Требуется вход
+        '403':
+          description: Доступ запрещён
+
   /backoffice/clients:
     get:
       tags: [backoffice]

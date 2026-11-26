@@ -1,0 +1,87 @@
+<div class="space-y-6">
+
+  <a routerLink="/backoffice/clients" class="back-link">
+    ← Назад к списку клиентов
+  </a>
+
+  <h1 class="page-title">Карточка клиента</h1>
+
+  @if (loading()) {
+    <p>Загрузка...</p>
+  }
+
+  @if (error()) {
+    <p class="err">{{ error() }}</p>
+  }
+
+  @if (client(); as c) {
+    <div class="info-card">
+      <h2>Информация о клиенте</h2>
+
+      <div class="info-grid">
+        <div><small>Имя</small><strong>{{ c.full_name }}</strong></div>
+        <div><small>Email</small><strong>{{ c.email }}</strong></div>
+        <div><small>Роль</small><strong>{{ c.role }}</strong></div>
+        <div><small>Статус KYC</small><strong>{{ c.kyc_status }}</strong></div>
+        <div><small>Дата регистрации</small><strong>{{ c.created_at | date:'dd.MM.yyyy HH:mm' }}</strong></div>
+        <div><small>ID клиента</small><strong>{{ c.id }}</strong></div>
+      </div>
+    </div>
+
+    <h2>Счета ({{ accounts().length }})</h2>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Номер счёта</th>
+            <th>Валюта</th>
+            <th>Баланс (minor units)</th>
+            <th>Статус</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of accounts(); track a.id) {
+            <tr>
+              <td>{{ a.number }}</td>
+              <td>{{ a.currency }}</td>
+              <td>{{ a.balance.amount_minor }}</td>
+              <td>{{ a.status }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="empty">Нет счетов</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Карты ({{ cards().length }})</h2>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Номер карты</th>
+            <th>Платёжная система</th>
+            <th>Срок действия</th>
+            <th>Статус</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (card of cards(); track card.id) {
+            <tr>
+              <td>{{ card.masked_number }}</td>
+              <td>{{ card.brand }}</td>
+              <td>{{ card.expiry }}</td>
+              <td>{{ card.status }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="empty">Нет карт</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="subtitle">Режим просмотра — без редактирования.</p>
+  }
+</div>
