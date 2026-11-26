@@ -91,6 +91,24 @@ const db = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TAKEN_EMAILS = ['taken@example.com'];
 
+const fraudCases = [
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', status: 'pending', from_account_id: ACC_KZT, to_account_id: ACC_USD,
+    owner_id: '99999999-9999-4999-8999-999999999999', amount: { amount_minor: 1_500_000_00, currency: 'KZT' },
+    comment: 'Покупка авто', score: 70,
+    reasons: [{ code: 'amount_high', message: 'Крупная сумма перевода' }, { code: 'new_recipient_large', message: 'Первый крупный перевод новому получателю' }],
+    transfer_id: null, decided_by: null, decision_note: '', created_at: new Date().toISOString(), decided_at: null as string | null,
+  },
+] as Array<{ id: string; status: 'pending' | 'released' | 'rejected'; [k: string]: unknown; decided_at: string | null }>;
+
+let clockOffsetDays = 0;
+const clockOut = () => ({
+  now: new Date(Date.now() + clockOffsetDays * 86400000).toISOString(),
+  real_now: new Date().toISOString(),
+  offset_days: clockOffsetDays,
+  offset_seconds: clockOffsetDays * 86400,
+});
+
 export const handlers = [
   // ---------- auth ----------
   http.post('/api/v1/auth/register', async ({ request }) => {
@@ -295,6 +313,35 @@ export const handlers = [
           description: 'Пополнение счёта' },
       ],
     });
+  }),
+
+  // ---------- антифрод и демо-часы (бэк-офис) ----------
+  http.get('/api/v1/backoffice/fraud/cases', ({ request }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    const status = new URL(request.url).searchParams.get('status') ?? 'pending';
+    const items = fraudCases.filter(c => status === 'all' || c.status === status);
+    return HttpResponse.json({ items });
+  }),
+  http.post('/api/v1/backoffice/fraud/cases/:id/:action', ({ request, params }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    const c = fraudCases.find(x => x.id === params['id']);
+    if (!c) return problem(404, 'not_found', 'Not found');
+    if (c.status !== 'pending') return problem(409, 'conflict', 'Already resolved');
+    c.status = params['action'] === 'release' ? 'released' : 'rejected';
+    c.decided_at = new Date().toISOString();
+    return HttpResponse.json(c);
+  }),
+  http.get('/api/v1/demo/clock', () => HttpResponse.json(clockOut())),
+  http.post('/api/v1/demo/clock/advance', async ({ request }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    const { days } = (await request.json()) as { days: number };
+    clockOffsetDays += days;
+    return HttpResponse.json(clockOut());
+  }),
+  http.post('/api/v1/demo/clock/reset', ({ request }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    clockOffsetDays = 0;
+    return HttpResponse.json(clockOut());
   }),
 
   // ---------- transfers ----------

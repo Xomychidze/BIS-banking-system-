@@ -2,6 +2,7 @@ import type { paths } from './schema';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
+import type { DemoClock, FraudCase, FraudStatus } from '../../features/backoffice/fraud.model';
 import type { KycApplication, KycSubmitRequest, Account, AccessToken, Card, CardIssued, CardIssueRequest, Money, LoginRequest, RegisterRequest, StatementPage, Transfer, TransferRequest, User } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -88,6 +89,28 @@ export class ApiService {
 
   kycDecide(id: string, decision: 'approved' | 'rejected', reason = '') {
     return this.http.post<KycApplication>(`${this.base}/kyc/applications/${id}/decision`, { decision, reason });
+  }
+
+  fraudCases(status: FraudStatus | 'all' = 'pending') {
+    return this.http
+      .get<{ items: FraudCase[] }>(`${this.base}/backoffice/fraud/cases`, { params: { status } })
+      .pipe(map(r => r.items));
+  }
+
+  fraudDecide(id: string, action: 'release' | 'reject', note = '') {
+    return this.http.post<FraudCase>(`${this.base}/backoffice/fraud/cases/${id}/${action}`, { note });
+  }
+
+  demoClock() {
+    return this.http.get<DemoClock>(`${this.base}/demo/clock`);
+  }
+
+  demoClockAdvance(days: number) {
+    return this.http.post<DemoClock>(`${this.base}/demo/clock/advance`, { days });
+  }
+
+  demoClockReset() {
+    return this.http.post<DemoClock>(`${this.base}/demo/clock/reset`, {});
   }
 
   me() {

@@ -1,0 +1,65 @@
+<div class="space-y-6">
+  <div>
+    <h1 class="page-title">Антифрод</h1>
+    <p class="subtitle">Переводы, задержанные системой безопасности. Деньги клиента зарезервированы: отпустите перевод или отклоните.</p>
+    <div class="tabs">
+      @for (t of tabs; track t.id) {
+        <button type="button" class="tab" [class.on]="tab() === t.id" (click)="setTab(t.id)">{{ t.label }}</button>
+      }
+      <button mat-stroked-button (click)="load()" [disabled]="loading()">Обновить</button>
+    </div>
+  </div>
+  @if (error()) { <p class="err">{{ error() }}</p> }
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Перевод</th>
+          <th>Балл</th>
+          <th>Причины</th>
+          <th>Статус</th>
+          <th class="text-right">Решение</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of items(); track c.id) {
+          <tr>
+            <td>
+              <div class="amount">{{ money(c.amount.amount_minor, c.amount.currency) }}</div>
+              <div class="email">{{ tail(c.from_account_id) }} → {{ tail(c.to_account_id) }}</div>
+              <div class="email nowrap">{{ c.created_at | date: 'dd.MM.yyyy HH:mm' }}</div>
+              @if (c.comment) { <div class="email">«{{ c.comment }}»</div> }
+            </td>
+            <td><span class="score">{{ c.score }}</span></td>
+            <td>
+              <ul class="reasons">
+                @for (r of c.reasons; track r.code) { <li>{{ r.message }}</li> }
+              </ul>
+            </td>
+            <td>
+              <span class="chip" [class]="'chip ' + c.status">{{ label(c.status) }}</span>
+              @if (c.decision_note) { <div class="email">{{ c.decision_note }}</div> }
+            </td>
+            <td class="text-right">
+              @if (c.status === 'pending') {
+                <div class="act">
+                  <input type="text" maxlength="255" placeholder="Заметка (необязательно)"
+                         [value]="notes()[c.id] ?? ''" (input)="setNote(c.id, $any($event.target).value)" />
+                  <div class="btns">
+                    <button mat-stroked-button [disabled]="busy() === c.id" (click)="decide(c, 'reject')">Отклонить</button>
+                    <button mat-flat-button [disabled]="busy() === c.id" (click)="decide(c, 'release')">Отпустить</button>
+                  </div>
+                </div>
+              } @else if (c.decided_at) {
+                <div class="email nowrap">{{ c.decided_at | date: 'dd.MM.yyyy HH:mm' }}</div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="empty">{{ loading() ? 'Загрузка…' : 'Здесь пока пусто' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

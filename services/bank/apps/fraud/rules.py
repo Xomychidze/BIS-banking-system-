@@ -48,7 +48,7 @@ def rule_new_recipient(ctx):
 
 def rule_new_account(ctx):
     if ctx.sender_account_age_days < NEW_ACCOUNT_DAYS and ctx.amount.amount_minor >= NEW_RECIPIENT_MINOR:
-        return RuleResult(10, "new_account", "Счёт отправителя открыт менее суток назад")
+        return RuleResult(5, "new_account", "Счёт отправителя открыт менее суток назад")
     return None
 
 

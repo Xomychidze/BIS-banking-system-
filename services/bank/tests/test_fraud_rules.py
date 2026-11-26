@@ -61,6 +61,12 @@ def test_баллы_складываются_и_не_больше_100():
     assert d.action == "deny" and d.score == 100
 
 
-def test_новый_счёт_плюс_новый_получатель_задерживает():
+def test_новый_счёт_плюс_новый_получатель_небольшая_сумма_проходит():
     d = evaluate(ctx(amount=300_000_00, new=True, age=0))
-    assert d.action == "flag" and d.score == 40
+    assert d.action == "allow" and d.score == 35
+
+
+def test_демо_сценарий_новый_клиент_первый_крупный_перевод_новому_получателю_задерживается():
+    # свежий счёт + новый получатель + 1,5 млн: 40 + 30 + 5 = 75, это задержка, а не отказ
+    d = evaluate(ctx(amount=1_500_000_00, new=True, age=0))
+    assert d.action == "flag" and d.score == 75
