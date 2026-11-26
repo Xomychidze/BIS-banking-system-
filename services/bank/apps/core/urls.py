@@ -1,8 +1,13 @@
 from django.urls import path
 
 from . import views
+from .backoffice import ClientAccountsView
 
 urlpatterns = [
+    path(
+        "backoffice/clients/<uuid:user_id>/accounts",
+        ClientAccountsView.as_view(),
+    ),
     path("accounts", views.AccountListCreateView.as_view()),
     path("accounts/<uuid:account_id>", views.AccountDetailView.as_view()),
     path("accounts/<uuid:account_id>/statement", views.StatementView.as_view()),

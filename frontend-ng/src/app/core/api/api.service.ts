@@ -72,6 +72,14 @@ export class ApiService {
       .pipe(map(r => r.items));
   }
 
+
+  backofficeClientAccounts(userId: string) {
+    return this.http.get<{
+      accounts: Account[];
+      cards: Card[];
+    }>(`${this.base}/backoffice/clients/${userId}/accounts`);
+  }
+
   kycQueue(status?: KycApplication['status']) {
     return this.http
       .get<{ items: KycApplication[] }>(`${this.base}/kyc/applications`, { params: status ? { status } : {} })
