@@ -35,7 +35,7 @@
       <tbody>
         @for (client of items(); track client.id) {
           <tr>
-            <td>{{ client.email }}</td>
+            <td><a [routerLink]="['/backoffice/clients', client.id]">{{ client.email }}</a></td>
             <td>{{ client.full_name }}</td>
             <td>{{ client.role }}</td>
             <td>{{ client.kyc_status }}</td>

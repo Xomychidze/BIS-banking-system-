@@ -1,0 +1,35 @@
+@use '../kyc-queue/kyc-queue';
+
+.info-card {
+  border: 1px solid rgba(128, 128, 128, .25);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.info-grid small {
+  display: block;
+  opacity: .65;
+  margin-bottom: 6px;
+}
+
+.info-grid strong {
+  overflow-wrap: anywhere;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: inherit;
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
