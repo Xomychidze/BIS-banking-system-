@@ -13,6 +13,7 @@ from py_common.money import CURRENCY_EXPONENT
 from py_common.problem import ProblemError
 
 from ..models import (
+    DEPOSITS_OWNER,
     SYSTEM_OWNER,
     Account,
     AccountKind,
@@ -87,6 +88,19 @@ def _system_account(currency: str) -> Account:
         return Account.objects.select_for_update().get(owner_id=SYSTEM_OWNER, kind=AccountKind.SYSTEM, currency=currency)
 
 
+def deposits_account(currency: str) -> Account:
+    """Служебный счёт «Депозиты»: на нём лежит сумма всех действующих вкладов (по нему делается сверка)."""
+    where = dict(owner_id=DEPOSITS_OWNER, kind=AccountKind.SYSTEM, currency=currency)
+    acc = Account.objects.select_for_update().filter(**where).first()
+    if acc:
+        return acc
+    try:
+        with transaction.atomic():
+            return Account.objects.create(**where, number=f"DEPOSITS-{currency}")
+    except IntegrityError:
+        return Account.objects.select_for_update().get(**where)
+
+
 def _map_db_error(exc: DatabaseError) -> ProblemError:
     """Ошибки триггеров ledger -> понятные бизнес-коды. Остальное пробрасываем как есть (будет 500)."""
     cause = exc.__cause__
@@ -134,9 +148,8 @@ def topup(*, actor_id: UUID, account_id: UUID, amount_minor: int, currency: str,
     return entry
 
 
-def transfer(*, actor_id: UUID, from_id: UUID, to_id: UUID, amount_minor: int, currency: str,
-             comment: str = "", to_description: str = "") -> Transfer:
-    """Перевод между счетами одной валюты. Вызывать внутри atomic (его открывает @idempotent)."""
+def _validate_transfer(*, actor_id, from_id, to_id, amount_minor, currency):
+    """Проверки перевода. Блокирует оба счёта и возвращает (src, dst)."""
     check_amount(amount_minor, currency, MAX_TRANSFER_MINOR)
     if from_id == to_id:
         raise _problem("validation_error", "Нельзя переводить на тот же счёт")
@@ -153,6 +166,15 @@ def transfer(*, actor_id: UUID, from_id: UUID, to_id: UUID, amount_minor: int, c
         raise _problem("currency_mismatch", "Валюты счетов и суммы должны совпадать")
     if src.balance_minor - src.hold_minor < amount_minor:
         raise _problem("insufficient_funds", "Недостаточно средств", detail="Недостаточно средств на счёте")
+    return src, dst
+
+
+def transfer(*, actor_id: UUID, from_id: UUID, to_id: UUID, amount_minor: int, currency: str,
+             comment: str = "", to_description: str = "") -> Transfer:
+    """Перевод между счетами одной валюты. Вызывать внутри atomic (его открывает @idempotent).
+    Без антифрода: для клиентских переводов используйте submit_transfer."""
+    src, dst = _validate_transfer(actor_id=actor_id, from_id=from_id, to_id=to_id,
+                                  amount_minor=amount_minor, currency=currency)
 
     description = (comment or to_description or "Перевод")[:255]
     entry = post_entry(
@@ -166,3 +188,92 @@ def transfer(*, actor_id: UUID, from_id: UUID, to_id: UUID, amount_minor: int, c
     write_audit(str(actor_id), "transfer.create", ("transfer", str(result.id)),
                 {"amount_minor": amount_minor, "currency": currency, "to": str(dst.id)})
     return result
+
+
+# ---------- антифрод ----------
+def _fraud_context(src, dst, amount_minor, currency):
+    from datetime import timedelta
+
+    from django.db.models import Count, Sum
+    from django.utils import timezone
+    from py_common.money import Money
+
+    from apps.fraud.decision import FraudContext
+
+    from ..models import FraudCase, FraudCaseStatus
+
+    now = timezone.now()  # окна считаем по реальному времени: created_at пишется им же
+    mine = Transfer.objects.filter(from_account__owner_id=src.owner_id, from_account__currency=currency)
+    pending = FraudCase.objects.filter(from_account__owner_id=src.owner_id, status=FraudCaseStatus.PENDING)
+    last10 = mine.filter(created_at__gte=now - timedelta(minutes=10)).count() + \
+        pending.filter(created_at__gte=now - timedelta(minutes=10)).count()
+    day = mine.filter(created_at__gte=now - timedelta(hours=24)).aggregate(n=Count("id"), s=Sum("amount_minor"))
+    day_pending = pending.filter(created_at__gte=now - timedelta(hours=24)).aggregate(n=Count("id"), s=Sum("amount_minor"))
+    known = mine.filter(to_account=dst).exists()
+    return FraudContext(
+        amount=Money(amount_minor, currency),
+        sender_account_age_days=(now - src.created_at).days,
+        transfers_last_10min=last10,
+        transfers_last_24h=(day["n"] or 0) + (day_pending["n"] or 0),
+        amount_sum_last_24h_minor=(day["s"] or 0) + (day_pending["s"] or 0),
+        recipient_is_new=not known,
+        occurred_at=now,
+    )
+
+
+def submit_transfer(*, actor_id: UUID, from_id: UUID, to_id: UUID, amount_minor: int, currency: str,
+                    comment: str = "", to_description: str = ""):
+    """Перевод через антифрод. Возвращает ("completed", Transfer) или ("flagged", FraudCase).
+    deny: бросает ProblemError(fraud_denied, 422), вызывающий сам решает, сохранять ли ответ."""
+    from apps.fraud.decision import RULES_VERSION, evaluate
+
+    from ..models import FraudCase
+
+    src, dst = _validate_transfer(actor_id=actor_id, from_id=from_id, to_id=to_id,
+                                  amount_minor=amount_minor, currency=currency)
+    decision = evaluate(_fraud_context(src, dst, amount_minor, currency))
+    if decision.action == "allow":
+        return "completed", transfer(actor_id=actor_id, from_id=from_id, to_id=to_id, amount_minor=amount_minor,
+                                     currency=currency, comment=comment, to_description=to_description)
+    case = FraudCase.objects.create(
+        from_account=src, to_account=dst, amount_minor=amount_minor, currency=currency, comment=comment,
+        to_description=to_description, created_by=actor_id, score=decision.score, reasons=decision.reasons,
+        rules_version=RULES_VERSION, status="rejected" if decision.action == "deny" else "pending",
+    )
+    if decision.action == "deny":
+        write_audit(str(actor_id), "fraud.deny", ("fraud_case", str(case.id)),
+                    {"amount_minor": amount_minor, "score": decision.score, "reasons": decision.reasons})
+        return "denied", case
+    Account.objects.filter(id=src.id).update(hold_minor=src.hold_minor + amount_minor)
+    write_audit(str(actor_id), "fraud.hold", ("fraud_case", str(case.id)),
+                {"amount_minor": amount_minor, "score": decision.score, "reasons": decision.reasons})
+    return "flagged", case
+
+
+def resolve_case(*, case_id: UUID, operator_id: UUID, release: bool, note: str = ""):
+    """Решение оператора по задержанному переводу. release=True: выполнить перевод, False: отклонить."""
+    from django.utils import timezone
+
+    from ..models import FraudCase, FraudCaseStatus
+
+    case = FraudCase.objects.select_for_update().filter(id=case_id).first()
+    if case is None:
+        raise _problem("not_found", "Случай не найден", 404)
+    if case.status != FraudCaseStatus.PENDING:
+        raise _problem("conflict", "Решение уже принято", 409)
+    accounts = {a.id: a for a in Account.objects.select_for_update()
+                .filter(id__in=[case.from_account_id, case.to_account_id]).order_by("id")}
+    src = accounts[case.from_account_id]
+    Account.objects.filter(id=src.id).update(hold_minor=max(0, src.hold_minor - case.amount_minor))  # снимаем резерв
+    if release:
+        case.transfer = transfer(actor_id=case.created_by, from_id=case.from_account_id, to_id=case.to_account_id,
+                                 amount_minor=case.amount_minor, currency=case.currency, comment=case.comment,
+                                 to_description=case.to_description)
+        case.status = FraudCaseStatus.RELEASED
+    else:
+        case.status = FraudCaseStatus.REJECTED
+    case.decided_by, case.decided_at, case.decision_note = operator_id, timezone.now(), note[:255]
+    case.save()
+    write_audit(str(operator_id), "fraud.release" if release else "fraud.reject", ("fraud_case", str(case.id)),
+                {"amount_minor": case.amount_minor, "note": case.decision_note})
+    return case

@@ -9,6 +9,7 @@ from django.db import models
 from django.db.models import F, Q
 
 SYSTEM_OWNER = uuid.UUID(int=0)  # владелец служебных счетов (касса банка)
+DEPOSITS_OWNER = uuid.UUID(int=1)  # владелец служебного счёта «Депозиты» (по нему сверка)
 
 
 class AccountStatus(models.TextChoices):
@@ -150,3 +151,40 @@ class IdempotencyRecord(models.Model):
     class Meta:
         db_table = "idempotency_records"
         constraints = [models.UniqueConstraint(fields=["user_id", "key"], name="idem_user_key_uniq")]
+
+
+class FraudCaseStatus(models.TextChoices):
+    PENDING = "pending"
+    RELEASED = "released"
+    REJECTED = "rejected"
+
+
+class FraudCase(models.Model):
+    """Задержанный антифродом перевод. Деньги не списаны, а зарезервированы (hold_minor на счёте).
+    Таблица изменяемая (в отличие от transfers): оператор меняет статус. Перевод создаётся только при release."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    from_account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="+")
+    to_account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="+")
+    amount_minor = models.BigIntegerField()
+    currency = models.CharField(max_length=3)
+    comment = models.CharField(max_length=140, blank=True, default="")
+    to_description = models.CharField(max_length=255, blank=True, default="")
+    created_by = models.UUIDField()
+    score = models.IntegerField()
+    reasons = models.JSONField(default=list)
+    rules_version = models.CharField(max_length=10)
+    status = models.CharField(max_length=10, choices=FraudCaseStatus.choices, default=FraudCaseStatus.PENDING)
+    decided_by = models.UUIDField(null=True, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=255, blank=True, default="")
+    transfer = models.OneToOneField(Transfer, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "fraud_cases"
+        indexes = [models.Index(fields=["status", "created_at"])]
+        constraints = [
+            models.CheckConstraint(condition=Q(amount_minor__gt=0), name="fraud_cases_amount_positive"),
+            models.CheckConstraint(condition=Q(status__in=["pending", "released", "rejected"]), name="fraud_cases_status_valid"),
+        ]

@@ -57,6 +57,11 @@ export class Transfer implements OnInit {
     return null;
   });
 
+  /** Причины задержки (приходят только при статусе flagged). */
+  reasonsOf(t: TransferDto): { code: string; message: string }[] {
+    return (t as TransferDto & { reasons?: { code: string; message: string }[] }).reasons ?? [];
+  }
+
   ngOnInit() { this.load(); }
 
   load() {

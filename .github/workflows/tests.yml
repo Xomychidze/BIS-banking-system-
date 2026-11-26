@@ -31,6 +31,4 @@ jobs:
           python -c 'import secrets; print("DJANGO_SECRET_KEY=" + secrets.token_hex(64))' >> "$GITHUB_ENV"
 
       - name: Run tests
-        env:
-          PYTHONPATH: ${{ github.workspace }}/services/bank
-        run: python -m pytest all_tests/ -v
+        run: python -m pytest -v
