@@ -1095,7 +1095,7 @@ export interface components {
             to_card_number?: string;
             amount: components["schemas"]["Money"];
             comment?: string;
-        };
+        } & (unknown | unknown);
         Transfer: {
             /** Format: uuid */
             id: string;

@@ -566,6 +566,9 @@ components:
     TransferRequest:
       type: object
       required: [from_account_id, amount]
+      oneOf:
+        - required: [to_account_id]
+        - required: [to_card_number]
       description: Укажите ровно одно из to_account_id или to_card_number
       properties:
         from_account_id: { type: string, format: uuid }
