@@ -120,10 +120,20 @@ def test_22_transfer_comment_141_characters(api_spec, transfer):
     check_payload(api_spec, "TransferRequest", transfer, "maxLength")
 
 
-def test_23_transfer_missing_source(api_spec, transfer):
-    # Получатель необязателен (to_account_id или to_card_number), источник обязателен.
-    del transfer["from_account_id"]
-    check_payload(api_spec, "TransferRequest", transfer, "required")
+def test_23_transfer_missing_destination(api_spec, transfer):
+    del transfer["to_account_id"]
+    check_payload(api_spec, "TransferRequest", transfer, "oneOf")
+
+
+def test_transfer_card_destination(api_spec, transfer):
+    del transfer["to_account_id"]
+    transfer["to_card_number"] = "4111111111111111"
+    check_payload(api_spec, "TransferRequest", transfer, None)
+
+
+def test_transfer_two_destinations(api_spec, transfer):
+    transfer["to_card_number"] = "4111111111111111"
+    check_payload(api_spec, "TransferRequest", transfer, "oneOf")
 
 
 def test_24_transfer_invalid_source_uuid(api_spec, transfer):

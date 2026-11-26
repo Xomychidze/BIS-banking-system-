@@ -1,18 +1,19 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api/api.service';
 import { errorMessage } from '../../core/api/errors';
 import type { Account, Transfer as TransferDto, TransferRequest } from '../../core/api/models';
 import { digitsOnly, formatCardNumber, luhnValid } from '../../shared/card-number';
 import { formatMoney } from '../../shared/format-money';
 import { parseMoney } from '../../shared/parse-money';
+import { CURRENCY_SYMBOL, QUICK_AMOUNTS, groupDigits } from '../../shared/money-ui';
 
 @Component({
   selector: 'app-transfer',
-  imports: [FormsModule, MatButtonModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './transfer.html',
-  styleUrl: './transfer.scss',
+  styleUrls: ['../../shared/page-kit.scss', './transfer.scss'],
 })
 export class Transfer implements OnInit {
   private api = inject(ApiService);
@@ -41,6 +42,10 @@ export class Transfer implements OnInit {
   targets = computed(() => this.active().filter(a => a.id !== this.fromId() && a.currency === this.from()?.currency));
   minor = computed(() => parseMoney(this.amountText()));
   cardOk = computed(() => luhnValid(this.cardText()));
+  symbol = computed(() => CURRENCY_SYMBOL[this.from()?.currency ?? 'KZT']);
+  quick = computed(() => QUICK_AMOUNTS[this.from()?.currency ?? 'KZT']);
+  after = computed(() => (this.from()?.balance.amount_minor ?? 0) - (this.minor() ?? 0));
+  protected readonly group = groupDigits;
 
   problem = computed(() => {
     if (!this.from()) return 'Выберите счёт списания';
@@ -71,6 +76,13 @@ export class Transfer implements OnInit {
   setFrom(id: string) { this.fromId.set(id); this.toId.set(''); this.touch(); }
   setMode(m: 'own' | 'card') { this.mode.set(m); this.touch(); }
   setCard(v: string) { this.cardText.set(formatCardNumber(v)); this.touch(); }
+  pick(q: number) { this.amountText.set(groupDigits(q)); this.touch(); }
+  /** Вся сумма со счёта: «12 345,67». */
+  all() {
+    const m = this.from()?.balance.amount_minor ?? 0;
+    this.amountText.set(`${groupDigits(Math.floor(m / 100))},${String(m % 100).padStart(2, '0')}`);
+    this.touch();
+  }
 
   send() {
     if (this.problem() || this.sending()) return;

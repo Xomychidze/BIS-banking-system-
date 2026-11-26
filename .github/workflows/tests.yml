@@ -26,5 +26,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
 
+      - name: Configure CI test environment
+        run: |
+          python -c 'import secrets; print("DJANGO_SECRET_KEY=" + secrets.token_hex(64))' >> "$GITHUB_ENV"
+
       - name: Run tests
         run: python -m pytest -v

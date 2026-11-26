@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { MatDialog } from '@angular/material/dialog';
+import { ThemeService } from '../../core/theme.service';
 
 @Component({
   selector: 'app-shell',
@@ -34,7 +35,8 @@ export class Shell {
     return l;
   });
 
-  dark = signal(true);
+  private theme = inject(ThemeService);
+  dark = this.theme.dark;
 
   menuOpen = signal(false);
 
@@ -54,9 +56,6 @@ export class Shell {
     return p.length > 1 ? `${p[1]} ${p[0][0]}.` : (p[0] ?? '');
   });
 
-  constructor() {
-    document.documentElement.style.colorScheme = 'dark';
-  }
 
   async openCalculator() {
     const { CalculatorDialog } = await import('../../features/calculator/calculator-dialog');
@@ -73,7 +72,6 @@ export class Shell {
   }
 
   toggleTheme() {
-    this.dark.update(v => !v);
-    document.documentElement.style.colorScheme = this.dark() ? 'dark' : 'light';
+    this.theme.toggle();
   }
 }

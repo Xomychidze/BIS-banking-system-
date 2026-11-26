@@ -1,3 +1,4 @@
+import type { paths } from './schema';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
@@ -60,6 +61,23 @@ export class ApiService {
 
   kycMine() {
     return this.http.get<{ item: KycApplication | null }>(`${this.base}/kyc/applications/mine`).pipe(map(r => r.item));
+  }
+
+
+  backofficeClients(q = '') {
+    return this.http
+      .get<{
+        items: paths['/backoffice/clients']['get']['responses'][200]['content']['application/json']['items']
+      }>(`${this.base}/backoffice/clients`, { params: { q } })
+      .pipe(map(r => r.items));
+  }
+
+
+  backofficeClientAccounts(userId: string) {
+    return this.http.get<{
+      accounts: Account[];
+      cards: Card[];
+    }>(`${this.base}/backoffice/clients/${userId}/accounts`);
   }
 
   kycQueue(status?: KycApplication['status']) {

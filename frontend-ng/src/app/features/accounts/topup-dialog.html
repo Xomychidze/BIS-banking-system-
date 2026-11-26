@@ -1,0 +1,64 @@
+<div class="dlg">
+  <header class="head">
+    <div class="title">
+      <span class="ico"><span class="material-symbols-outlined">add_card</span></span>
+      <div>
+        <h2>Пополнение счёта</h2>
+        <p class="sub">{{ name }} · •••• {{ last4 }}</p>
+      </div>
+    </div>
+    <button type="button" class="close" mat-dialog-close aria-label="Закрыть">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </header>
+
+  <section class="bal">
+    <div class="bal-row">
+      <span class="lbl">Текущий баланс</span>
+      <span class="cur">{{ data.currency }}</span>
+    </div>
+    <b class="bal-sum">{{ fmt(data.balance.amount_minor) }}</b>
+    @if (valid()) {
+      <span class="after">
+        <span class="material-symbols-outlined">trending_up</span>
+        После пополнения: <b>{{ fmt(data.balance.amount_minor + (minor() ?? 0)) }}</b>
+      </span>
+    }
+  </section>
+
+  <div class="field">
+    <label for="topup-amount">Сумма пополнения</label>
+    <div class="amount" [class.bad]="invalid()">
+      <input id="topup-amount" inputmode="decimal" autocomplete="off" placeholder="0" autofocus
+             [ngModel]="text()" (ngModelChange)="changed($event)" (keydown.enter)="go()" />
+      <span class="sym">{{ symbol }}</span>
+    </div>
+    @if (invalid()) {
+      <p class="field-err">Введите сумму числом, например 5 000 или 1 500,50</p>
+    }
+  </div>
+
+  <div class="chips">
+    @for (q of quick; track q) {
+      <button type="button" [class.on]="minor() === q * 100" (click)="pick(q)">+{{ group(q) }} {{ symbol }}</button>
+    }
+  </div>
+
+  <p class="hint">
+    <span class="material-symbols-outlined">info</span>
+    Демо-режим: деньги зачисляются из кассы банка, реальные средства не списываются.
+  </p>
+
+  @if (error()) {
+    <p class="err"><span class="material-symbols-outlined">error</span>{{ error() }}</p>
+  }
+
+  <button type="button" class="go" [disabled]="loading() || !valid()" (click)="go()">
+    @if (loading()) {
+      <span class="spin"></span> Зачисляем…
+    } @else {
+      <span class="material-symbols-outlined">south_west</span>
+      Пополнить{{ valid() ? ' на ' + fmt(minor()!) : '' }}
+    }
+  </button>
+</div>

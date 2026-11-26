@@ -1,0 +1,21 @@
+@use '../kyc-queue/kyc-queue';
+
+.search {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search input {
+  flex: 1;
+  min-width: 200px;
+  padding: 12px;
+  border: 1px solid #888;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+
+.table-card {
+  overflow-x: auto;
+}

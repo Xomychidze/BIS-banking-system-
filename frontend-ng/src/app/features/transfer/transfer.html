@@ -1,69 +1,161 @@
-<h1 class="title">Переводы</h1>
+<header class="p-hero">
+  <div>
+    <h1>Переводы</h1>
+    <p>Между своими счетами и на карту любого банка. Мгновенно и без комиссии.</p>
+  </div>
+  <span class="p-hero-icon"><span class="material-symbols-outlined">swap_horiz</span></span>
+</header>
 
 @if (loading() && accounts().length === 0) {
-  <p class="muted">Загрузка…</p>
+  <div class="p-empty"><span class="p-spin dark"></span><p>Загружаем счета…</p></div>
 } @else if (loadError()) {
-  <div class="card"><p>{{ loadError() }}</p><button mat-stroked-button (click)="load()">Повторить</button></div>
+  <div class="p-empty">
+    <span class="material-symbols-outlined">cloud_off</span>
+    <b>Не удалось загрузить счета</b>
+    <p>{{ loadError() }}</p>
+    <button class="p-btn sm" (click)="load()">Повторить</button>
+  </div>
 } @else if (active().length === 0) {
-  <div class="card"><p class="muted">Нет активных счетов. Откройте счёт на главной странице.</p></div>
+  <div class="p-empty">
+    <span class="material-symbols-outlined">account_balance_wallet</span>
+    <b>Нет активных счетов</b>
+    <p>Чтобы переводить деньги, откройте счёт на главной странице.</p>
+    <a class="p-btn sm" routerLink="/">На главную</a>
+  </div>
 } @else {
   @if (done(); as t) {
-    <section class="ok">
-      <span class="material-symbols-outlined">check_circle</span>
-      <div>
-        <b>Перевод выполнен: {{ formatMoney(t.amount.amount_minor, t.amount.currency) }}</b>
-        <p>Номер операции {{ t.id }}</p>
+    <section class="receipt">
+      <span class="ok-ico"><span class="material-symbols-outlined">check</span></span>
+      <div class="r-text">
+        <small>Перевод выполнен</small>
+        <b>{{ formatMoney(t.amount.amount_minor, t.amount.currency) }}</b>
+        <code>№ {{ t.id }}</code>
       </div>
-      <button mat-button (click)="done.set(null)">Закрыть</button>
+      <button class="p-btn-ghost" (click)="done.set(null)">
+        <span class="material-symbols-outlined">add</span>Новый перевод
+      </button>
     </section>
   }
 
-  <form class="card" (ngSubmit)="send()">
-    <div class="tabs">
-      <button type="button" [class.on]="mode() === 'own'" (click)="setMode('own')">Между своими счетами</button>
-      <button type="button" [class.on]="mode() === 'card'" (click)="setMode('card')">На карту</button>
-    </div>
+  <div class="p-cols">
+    <form class="p-panel" (ngSubmit)="send()">
+      <div class="p-seg">
+        <button type="button" [class.on]="mode() === 'own'" (click)="setMode('own')">
+          <span class="material-symbols-outlined">sync_alt</span>Между счетами
+        </button>
+        <button type="button" [class.on]="mode() === 'card'" (click)="setMode('card')">
+          <span class="material-symbols-outlined">credit_card</span>На карту
+        </button>
+      </div>
 
-    <label>Списать со счёта
-      <select [ngModel]="fromId()" (ngModelChange)="setFrom($event)" name="from">
-        @for (a of active(); track a.id) {
-          <option [value]="a.id">{{ a.currency }} · {{ formatMoney(a.balance.amount_minor, a.balance.currency) }} · •••• {{ (a.number ?? a.id).slice(-4) }}</option>
-        }
-      </select>
-    </label>
-
-    @if (mode() === 'own') {
-      <label>Зачислить на счёт
-        <select [ngModel]="toId()" (ngModelChange)="toId.set($event); touch()" name="to">
-          <option value="" disabled>Выберите счёт</option>
-          @for (a of targets(); track a.id) {
-            <option [value]="a.id">{{ a.currency }} · {{ formatMoney(a.balance.amount_minor, a.balance.currency) }} · •••• {{ (a.number ?? a.id).slice(-4) }}</option>
+      <div class="p-field">
+        <span>Откуда</span>
+        <div class="accs">
+          @for (a of active(); track a.id) {
+            <button type="button" class="acc" [attr.data-cur]="a.currency" [class.on]="fromId() === a.id" (click)="setFrom(a.id)">
+              <span class="cur">{{ a.currency }}</span>
+              <span class="acc-txt">
+                <b>{{ formatMoney(a.balance.amount_minor, a.balance.currency) }}</b>
+                <small>•••• {{ (a.number ?? a.id).slice(-4) }}</small>
+              </span>
+              <span class="material-symbols-outlined tick">check_circle</span>
+            </button>
           }
-        </select>
-      </label>
-      @if (targets().length === 0) {
-        <p class="muted">Нужен второй активный счёт в той же валюте. Откройте его на главной.</p>
+        </div>
+      </div>
+
+      <div class="arrow"><span class="material-symbols-outlined">south</span></div>
+
+      @if (mode() === 'own') {
+        <div class="p-field">
+          <span>Куда</span>
+          @if (targets().length === 0) {
+            <p class="p-hint warn">
+              <span class="material-symbols-outlined">info</span>
+              Нужен второй активный счёт в {{ from()?.currency }}. Откройте его на главной странице.
+            </p>
+          } @else {
+            <div class="accs">
+              @for (a of targets(); track a.id) {
+                <button type="button" class="acc" [attr.data-cur]="a.currency" [class.on]="toId() === a.id" (click)="toId.set(a.id); touch()">
+                  <span class="cur">{{ a.currency }}</span>
+                  <span class="acc-txt">
+                    <b>{{ formatMoney(a.balance.amount_minor, a.balance.currency) }}</b>
+                    <small>•••• {{ (a.number ?? a.id).slice(-4) }}</small>
+                  </span>
+                  <span class="material-symbols-outlined tick">check_circle</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="p-field">
+          <label for="t-card">Номер карты получателя</label>
+          <div class="card-in" [class.ok]="cardOk()" [class.bad]="cardText().length >= 19 && !cardOk()">
+            <span class="material-symbols-outlined">credit_card</span>
+            <input id="t-card" name="card" inputmode="numeric" placeholder="0000 0000 0000 0000" autocomplete="off"
+                   [ngModel]="cardText()" (ngModelChange)="setCard($event)" />
+            @if (cardOk()) { <span class="material-symbols-outlined good">verified</span> }
+          </div>
+        </div>
       }
-    } @else {
-      <label>Номер карты получателя
-        <input [ngModel]="cardText()" (ngModelChange)="setCard($event)" name="card" inputmode="numeric"
-               placeholder="0000 0000 0000 0000" autocomplete="off" />
-      </label>
-    }
 
-    <label>Сумма, {{ from()?.currency }}
-      <input [ngModel]="amountText()" (ngModelChange)="amountText.set($event); touch()" name="amount" inputmode="decimal" placeholder="1500,00" />
-    </label>
+      <div class="p-field">
+        <label for="t-amount">Сумма</label>
+        <div class="p-amount" [class.bad]="amountText() !== '' && minor() === null">
+          <input id="t-amount" name="amount" inputmode="decimal" placeholder="0" autocomplete="off"
+                 [ngModel]="amountText()" (ngModelChange)="amountText.set($event); touch()" />
+          <span>{{ symbol() }}</span>
+        </div>
+        <div class="p-chips">
+          @for (q of quick(); track q) {
+            <button type="button" [class.on]="minor() === q * 100" (click)="pick(q)">{{ group(q) }} {{ symbol() }}</button>
+          }
+          @if (from(); as f) {
+            <button type="button" [class.on]="minor() === f.balance.amount_minor && minor()! > 0" (click)="all()">Всё</button>
+          }
+        </div>
+      </div>
 
-    <label>Комментарий (необязательно)
-      <input [ngModel]="comment()" (ngModelChange)="comment.set($event); touch()" name="comment" maxlength="140" />
-    </label>
+      <div class="p-field">
+        <label for="t-comment">Комментарий <em>необязательно</em></label>
+        <input id="t-comment" class="p-input" name="comment" maxlength="140" placeholder="Например: за обед"
+               [ngModel]="comment()" (ngModelChange)="comment.set($event); touch()" />
+      </div>
 
-    @if (error()) { <p class="err">{{ error() }}</p> }
-    @else if (problem() && (amountText() || cardText())) { <p class="hint">{{ problem() }}</p> }
+      @if (error()) {
+        <p class="p-err"><span class="material-symbols-outlined">error</span>{{ error() }}</p>
+      } @else if (problem() && (amountText() || cardText())) {
+        <p class="p-hint warn"><span class="material-symbols-outlined">info</span>{{ problem() }}</p>
+      }
 
-    <button mat-flat-button type="submit" [disabled]="!!problem() || sending()">
-      {{ sending() ? 'Отправляем…' : 'Перевести' }}
-    </button>
-  </form>
+      <button class="p-btn block" type="submit" [disabled]="!!problem() || sending()">
+        @if (sending()) { <span class="p-spin"></span> Отправляем… }
+        @else { <span class="material-symbols-outlined">send</span> Перевести{{ !problem() ? ' ' + formatMoney(minor()!, from()!.currency) : '' }} }
+      </button>
+    </form>
+
+    <aside class="side">
+      <div class="p-sum">
+        <small>Будет списано</small>
+        <span class="big">{{ from() ? formatMoney(minor() ?? 0, from()!.currency) : '—' }}</span>
+        <ul class="p-kv light">
+          <li><span>Комиссия</span><b class="accent">0 {{ symbol() }}</b></li>
+          <li><span>Остаток после</span><b>{{ from() ? formatMoney(after(), from()!.currency) : '—' }}</b></li>
+          <li><span>Зачисление</span><b>мгновенно</b></li>
+        </ul>
+      </div>
+
+      <div class="p-panel tips">
+        <h3>Полезно знать</h3>
+        <div class="tip"><span class="p-ico"><span class="material-symbols-outlined">shield_lock</span></span>
+          <p>Повторное нажатие не спишет деньги дважды: каждый перевод защищён уникальным ключом.</p></div>
+        <div class="tip"><span class="p-ico" style="--c:#3b82f6"><span class="material-symbols-outlined">currency_exchange</span></span>
+          <p>Между своими счетами можно переводить только в одной валюте.</p></div>
+        <div class="tip"><span class="p-ico" style="--c:#8b5cf6"><span class="material-symbols-outlined">credit_score</span></span>
+          <p>Номер карты проверяется по алгоритму Луна: опечатку увидите сразу.</p></div>
+      </div>
+    </aside>
+  </div>
 }

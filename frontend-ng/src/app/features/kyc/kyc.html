@@ -1,51 +1,104 @@
-<h1 class="title">Верификация личности</h1>
+<header class="p-hero">
+  <div>
+    <h1>Верификация личности</h1>
+    <p>Подтвердите личность один раз, чтобы пользоваться счетами, картами и переводами без ограничений.</p>
+  </div>
+  <span class="p-hero-icon"><span class="material-symbols-outlined">verified_user</span></span>
+</header>
+
+<ol class="steps">
+  @for (s of steps; track s.n; let i = $index) {
+    <li [class.done]="step() > i + 1" [class.now]="step() === i + 1" [class.bad]="status() === 'rejected' && i === 1">
+      <span class="dot">
+        @if (step() > i + 1) { <span class="material-symbols-outlined">check</span> } @else { {{ s.n }} }
+      </span>
+      <div><b>{{ s.title }}</b><small>{{ s.text }}</small></div>
+    </li>
+  }
+</ol>
 
 @if (loading()) {
-  <p class="muted">Загрузка…</p>
+  <div class="p-empty"><span class="p-spin dark"></span><p>Проверяем статус…</p></div>
 } @else if (status() === 'approved') {
-  <section class="card ok">
-    <span class="material-symbols-outlined">verified_user</span>
-    <div><b>Личность подтверждена</b><p>Вам доступны счета, карты и переводы.</p></div>
-    <a mat-flat-button routerLink="/">На главную</a>
+  <section class="state ok">
+    <span class="big-ico"><span class="material-symbols-outlined">verified</span></span>
+    <h2>Личность подтверждена</h2>
+    <p>Все возможности NurBank открыты: счета, карты и переводы.</p>
+    <a class="p-btn" routerLink="/"><span class="material-symbols-outlined">home</span>На главную</a>
   </section>
 } @else if (status() === 'pending') {
-  <section class="card wait">
-    <span class="material-symbols-outlined">hourglass_top</span>
-    <div>
-      <b>Заявка на проверке</b>
-      <p>Оператор рассмотрит её в ближайшее время. Подана {{ item()?.submitted_at | date: 'dd.MM.yyyy, HH:mm' }}.</p>
-    </div>
-    <button mat-stroked-button (click)="refresh()">Обновить статус</button>
+  <section class="state wait">
+    <span class="big-ico"><span class="material-symbols-outlined">hourglass_top</span></span>
+    <h2>Заявка на проверке</h2>
+    <p>Оператор рассмотрит её в ближайшее время. Подана {{ item()?.submitted_at | date: 'dd.MM.yyyy, HH:mm' }}.</p>
+    <button class="p-btn-ghost" (click)="refresh()"><span class="material-symbols-outlined">refresh</span>Обновить статус</button>
   </section>
 } @else {
-  @if (status() === 'rejected' && item()?.reason) {
-    <section class="card bad">
-      <span class="material-symbols-outlined">error</span>
-      <div><b>Заявка отклонена</b><p>Причина: {{ item()?.reason }}. Исправьте данные и подайте заявку заново.</p></div>
-    </section>
-  }
-  <form class="card form" (ngSubmit)="submit()">
-    <p class="muted">Демо-система: используйте тестовые данные, настоящие документы вводить не нужно.</p>
-    <label>ФИО
-      <input name="full_name" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" maxlength="200" />
-      @if (fieldErrors()['full_name']) { <small class="err">{{ fieldErrors()['full_name'] }}</small> }
-    </label>
-    <label>ИИН (12 цифр)
-      <input name="iin" inputmode="numeric" [ngModel]="iin()" (ngModelChange)="setIin($event)" />
-      @if (fieldErrors()['iin']) { <small class="err">{{ fieldErrors()['iin'] }}</small> }
-    </label>
-    <label>Дата рождения
-      <input name="birth_date" type="date" [ngModel]="birthDate()" (ngModelChange)="birthDate.set($event)" />
-      @if (fieldErrors()['birth_date']) { <small class="err">{{ fieldErrors()['birth_date'] }}</small> }
-    </label>
-    <label>Номер документа
-      <input name="document_number" maxlength="20" [ngModel]="documentNumber()" (ngModelChange)="documentNumber.set($event)" />
-      @if (fieldErrors()['document_number']) { <small class="err">{{ fieldErrors()['document_number'] }}</small> }
-    </label>
-    @if (error()) { <p class="err">{{ error() }}</p> }
-    @else if (localProblem() && (iin() || documentNumber())) { <p class="muted">{{ localProblem() }}</p> }
-    <button mat-flat-button type="submit" [disabled]="!!localProblem() || sending()">
-      {{ sending() ? 'Отправляем…' : 'Отправить на проверку' }}
-    </button>
-  </form>
+  <div class="p-cols">
+    <form class="p-panel" (ngSubmit)="submit()">
+      @if (status() === 'rejected' && item()?.reason) {
+        <p class="p-err"><span class="material-symbols-outlined">error</span>
+          Заявка отклонена: {{ item()?.reason }}. Исправьте данные и отправьте снова.</p>
+      }
+      <div class="p-panel-head">
+        <span class="p-ico"><span class="material-symbols-outlined">badge</span></span>
+        <h3>Данные документа</h3>
+      </div>
+
+      <div class="p-field">
+        <label for="k-name">ФИО полностью</label>
+        <input id="k-name" class="p-input" name="full_name" maxlength="200" placeholder="Фамилия Имя Отчество"
+               [class.bad]="fieldErrors()['full_name']" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" />
+        @if (fieldErrors()['full_name']) { <small class="ferr">{{ fieldErrors()['full_name'] }}</small> }
+      </div>
+
+      <div class="p-field">
+        <label for="k-iin">ИИН <em>{{ iin().length }}/12</em></label>
+        <input id="k-iin" class="p-input mono" name="iin" inputmode="numeric" placeholder="000000000000"
+               [class.bad]="fieldErrors()['iin']" [ngModel]="iin()" (ngModelChange)="setIin($event)" />
+        @if (fieldErrors()['iin']) { <small class="ferr">{{ fieldErrors()['iin'] }}</small> }
+      </div>
+
+      <div class="p-row2">
+        <div class="p-field">
+          <label for="k-birth">Дата рождения</label>
+          <input id="k-birth" class="p-input" name="birth_date" type="date"
+                 [class.bad]="fieldErrors()['birth_date']" [ngModel]="birthDate()" (ngModelChange)="birthDate.set($event)" />
+          @if (fieldErrors()['birth_date']) { <small class="ferr">{{ fieldErrors()['birth_date'] }}</small> }
+        </div>
+        <div class="p-field">
+          <label for="k-doc">Номер документа</label>
+          <input id="k-doc" class="p-input mono" name="document_number" maxlength="20" placeholder="N12345678"
+                 [class.bad]="fieldErrors()['document_number']" [ngModel]="documentNumber()" (ngModelChange)="documentNumber.set($event)" />
+          @if (fieldErrors()['document_number']) { <small class="ferr">{{ fieldErrors()['document_number'] }}</small> }
+        </div>
+      </div>
+
+      @if (error()) {
+        <p class="p-err"><span class="material-symbols-outlined">error</span>{{ error() }}</p>
+      } @else if (localProblem() && (iin() || documentNumber())) {
+        <p class="p-hint warn"><span class="material-symbols-outlined">info</span>{{ localProblem() }}</p>
+      }
+
+      <button class="p-btn block" type="submit" [disabled]="!!localProblem() || sending()">
+        @if (sending()) { <span class="p-spin"></span> Отправляем… } @else { <span class="material-symbols-outlined">send</span> Отправить на проверку }
+      </button>
+    </form>
+
+    <aside class="aside">
+      <p class="p-hint">
+        <span class="material-symbols-outlined">science</span>
+        Это демо-система: используйте тестовые данные, настоящие документы вводить не нужно.
+      </p>
+      <div class="p-panel why">
+        <h3>Зачем это нужно</h3>
+        <div class="w"><span class="p-ico"><span class="material-symbols-outlined">gavel</span></span>
+          <p>Банки обязаны знать своих клиентов: это требование закона о противодействии отмыванию денег.</p></div>
+        <div class="w"><span class="p-ico" style="--c:#3b82f6"><span class="material-symbols-outlined">lock</span></span>
+          <p>Данные видит только оператор банка, который проверяет заявку.</p></div>
+        <div class="w"><span class="p-ico" style="--c:#8b5cf6"><span class="material-symbols-outlined">schedule</span></span>
+          <p>Обычно проверка занимает несколько минут.</p></div>
+      </div>
+    </aside>
+  </div>
 }
