@@ -1102,7 +1102,7 @@ export interface components {
             items: components["schemas"]["StatementEntry"][];
             next_cursor?: string | null;
         };
-        /** @description Укажите ровно одно из to_account_id или to_card_number */
+        /** @description Укажите ровно одно из to_account_id, to_card_number или to_email */
         TransferRequest: {
             /** Format: uuid */
             from_account_id: string;
@@ -1110,6 +1110,11 @@ export interface components {
             to_account_id?: string;
             /** @description Номер карты получателя (16 цифр, можно с пробелами) */
             to_card_number?: string;
+            /**
+             * Format: email
+             * @description Email получателя: перевод на его основной активный счёт в той же валюте. Получатель должен быть клиентом с одобренным KYC; иначе 404 (причина не раскрывается)
+             */
+            to_email?: string;
             amount: components["schemas"]["Money"];
             comment?: string;
         } & (unknown | unknown);

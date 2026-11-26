@@ -306,10 +306,15 @@ export const handlers = [
       from_account_id: string;
       to_account_id?: string;
       to_card_number?: string;
+      to_email?: string;
       amount: { amount_minor: number; currency: string };
     };
     const from = db.accounts.find(x => x.id === body.from_account_id);
-    const toId = body.to_account_id ?? db.pans.get(body.to_card_number ?? '');
+    // email в моках: любой другой счёт той же валюты (реальный поиск по email делает бэкенд)
+    const byEmail = body.to_email
+      ? db.accounts.find(x => x.id !== body.from_account_id && x.currency === body.amount.currency && x.status === 'active')?.id
+      : undefined;
+    const toId = body.to_account_id ?? byEmail ?? db.pans.get(body.to_card_number ?? '');
     const to = db.accounts.find(x => x.id === toId);
     if (!from || !to) return problem(404, 'account_not_found', 'Not found');
     if (from.id === to.id) return problem(422, 'validation_error', 'Validation error', 'Нельзя переводить на тот же счёт');

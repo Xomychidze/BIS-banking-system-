@@ -789,11 +789,13 @@ components:
       oneOf:
         - required: [to_account_id]
         - required: [to_card_number]
-      description: Укажите ровно одно из to_account_id или to_card_number
+        - required: [to_email]
+      description: Укажите ровно одно из to_account_id, to_card_number или to_email
       properties:
         from_account_id: { type: string, format: uuid }
         to_account_id: { type: string, format: uuid }
         to_card_number: { type: string, description: "Номер карты получателя (16 цифр, можно с пробелами)" }
+        to_email: { type: string, format: email, description: "Email получателя: перевод на его основной активный счёт в той же валюте. Получатель должен быть клиентом с одобренным KYC; иначе 404 (причина не раскрывается)" }
         amount: { $ref: '#/components/schemas/Money' }
         comment: { type: string, maxLength: 140 }
     Transfer:

@@ -23,7 +23,7 @@ export class Transfer implements OnInit {
   loading = signal(true);
   loadError = signal<string | null>(null);
 
-  mode = signal<'own' | 'card'>('own');
+  mode = signal<'own' | 'card' | 'email'>('own');
   fromId = signal('');
   toId = signal('');
   cardText = signal('');
@@ -42,6 +42,8 @@ export class Transfer implements OnInit {
   targets = computed(() => this.active().filter(a => a.id !== this.fromId() && a.currency === this.from()?.currency));
   minor = computed(() => parseMoney(this.amountText()));
   cardOk = computed(() => luhnValid(this.cardText()));
+  emailText = signal('');
+  emailOk = computed(() => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.emailText().trim()));
   symbol = computed(() => CURRENCY_SYMBOL[this.from()?.currency ?? 'KZT']);
   quick = computed(() => QUICK_AMOUNTS[this.from()?.currency ?? 'KZT']);
   after = computed(() => (this.from()?.balance.amount_minor ?? 0) - (this.minor() ?? 0));
@@ -54,6 +56,7 @@ export class Transfer implements OnInit {
     if (m > this.from()!.balance.amount_minor) return 'Недостаточно средств на счёте';
     if (this.mode() === 'own' && !this.toId()) return 'Выберите счёт получателя';
     if (this.mode() === 'card' && !this.cardOk()) return 'Проверьте номер карты (16 цифр)';
+    if (this.mode() === 'email' && !this.emailOk()) return 'Введите email получателя, например name@example.com';
     return null;
   });
 
@@ -79,7 +82,8 @@ export class Transfer implements OnInit {
 
   touch() { this.key = crypto.randomUUID(); this.error.set(null); }
   setFrom(id: string) { this.fromId.set(id); this.toId.set(''); this.touch(); }
-  setMode(m: 'own' | 'card') { this.mode.set(m); this.touch(); }
+  setMode(m: 'own' | 'card' | 'email') { this.mode.set(m); this.touch(); }
+  setEmail(v: string) { this.emailText.set(v); this.touch(); }
   setCard(v: string) { this.cardText.set(formatCardNumber(v)); this.touch(); }
   pick(q: number) { this.amountText.set(groupDigits(q)); this.touch(); }
   /** Вся сумма со счёта: «12 345,67». */
@@ -96,7 +100,11 @@ export class Transfer implements OnInit {
       from_account_id: from.id,
       amount: { amount_minor: this.minor()!, currency: from.currency },
       ...(this.comment().trim() ? { comment: this.comment().trim() } : {}),
-      ...(this.mode() === 'own' ? { to_account_id: this.toId() } : { to_card_number: digitsOnly(this.cardText()) }),
+      ...(this.mode() === 'own'
+        ? { to_account_id: this.toId() }
+        : this.mode() === 'email'
+          ? { to_email: this.emailText().trim() }
+          : { to_card_number: digitsOnly(this.cardText()) }),
     };
     this.sending.set(true);
     this.error.set(null);
@@ -107,6 +115,7 @@ export class Transfer implements OnInit {
         this.amountText.set('');
         this.comment.set('');
         this.cardText.set('');
+        this.emailText.set('');
         this.key = crypto.randomUUID();
         this.load();
       },
