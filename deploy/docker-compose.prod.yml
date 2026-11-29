@@ -1,0 +1,65 @@
+# Запуск: cp deploy/prod.env.example .env.prod && (заполнить) &&
+#   docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod up -d --build
+x-backend: &backend
+  build: { context: .., dockerfile: deploy/Dockerfile, target: backend }
+  env_file: ../.env.prod
+  environment:
+    DB_HOST: db
+    DJANGO_DEBUG: "0"
+  depends_on:
+    init: { condition: service_completed_successfully }
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${PG_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${PG_SUPERPASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_SUPERUSER:-postgres}"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  init:  # роли + базы + миграции под owner, потом выходит
+    build: { context: .., dockerfile: deploy/Dockerfile, target: backend }
+    env_file: ../.env.prod
+    environment: { DB_HOST: db }
+    command: python scripts/dev.py --no-docker --no-run
+    depends_on:
+      db: { condition: service_healthy }
+
+  identity:
+    <<: *backend
+    working_dir: /app/services/identity
+    command: gunicorn config.wsgi -b 0.0.0.0:8002 -w 2 --access-logfile -
+
+  bank:
+    <<: *backend
+    working_dir: /app/services/bank
+    command: gunicorn config.wsgi -b 0.0.0.0:8001 -w 2 --access-logfile -
+    environment:
+      DB_HOST: db
+      DJANGO_DEBUG: "0"
+      IDENTITY_URL: http://identity:8002
+
+  front:  # собирает статику в общий том и выходит
+    build: { context: .., dockerfile: deploy/Dockerfile, target: front }
+    command: sh -c "cp -r dist/*/browser/. /srv/"
+    volumes: [www:/srv]
+
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS::80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - www:/srv:ro
+      - caddy_data:/data
+    depends_on: [identity, bank, front]
+    restart: unless-stopped
+
+volumes: { pgdata: {}, www: {}, caddy_data: {} }

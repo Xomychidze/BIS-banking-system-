@@ -52,3 +52,11 @@ npm test            # Vitest
 
 ## Команда
 См. `team.md`. Распределение задач по людям ведётся отдельно.
+
+## Деплой (один сервер, Docker)
+
+```
+cp deploy/prod.env.example .env.prod      # заполнить, в git не коммитить
+docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+Caddy отдаёт фронт и проксирует `/api/v1/*` (identity: auth/kyc/users/audit/backoffice/clients; остальное — bank), `/internal/*` закрыт. `SITE_ADDRESS=bank.example.com` включает авто-HTTPS. Сервисы — gunicorn; роли БД и миграции делает одноразовый сервис `init`.
