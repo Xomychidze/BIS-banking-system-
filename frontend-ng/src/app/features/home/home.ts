@@ -40,9 +40,9 @@ export class Home implements OnInit {
   protected readonly quick = [
     { icon: 'swap_horiz', label: 'Перевод', to: '/transfer', gray: false },
     { icon: 'credit_card', label: 'Мои карты', to: '/cards', gray: false },
-    { icon: 'qr_code_scanner', label: 'Оплата по QR', to: '/payments', gray: false },
-    { icon: 'smartphone', label: 'Мобильная связь', to: '/payments', gray: false },
-    { icon: 'home', label: 'Коммунальные платежи', to: '/payments', gray: false },
+    { icon: 'receipt', label: 'Выписка', to: '/statement', gray: false },
+    { icon: 'savings', label: 'Вклады', to: '/deposits', gray: false },
+    { icon: 'verified_user', label: 'Верификация', to: '/kyc', gray: false },
     { icon: 'grid_view', label: 'Ещё', to: '/services', gray: true },
   ];
 

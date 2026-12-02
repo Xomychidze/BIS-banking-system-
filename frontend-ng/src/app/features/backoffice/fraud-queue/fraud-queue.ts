@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ApiService } from '../../../core/api/api.service';
+import { StaffCounters } from '../../../core/staff-counters.service';
 import { errorMessage } from '../../../core/api/errors';
 import { formatMoney } from '../../../shared/format-money';
 import { FraudCase, FraudStatus } from '../fraud.model';
@@ -20,6 +21,7 @@ const STATUS_LABEL: Record<FraudStatus, string> = {
 })
 export class FraudQueue implements OnInit {
   private api = inject(ApiService);
+  private counters = inject(StaffCounters);
 
   tab = signal<FraudStatus | 'all'>('pending');
   tabs: { id: FraudStatus | 'all'; label: string }[] = [
@@ -56,7 +58,7 @@ export class FraudQueue implements OnInit {
     if (this.busy()) return;
     this.busy.set(c.id);
     this.api.fraudDecide(c.id, action, (this.notes()[c.id] ?? '').trim()).subscribe({
-      next: () => { this.busy.set(null); this.load(); },
+      next: () => { this.busy.set(null); this.load(); this.counters.refresh(); },
       error: e => { this.busy.set(null); this.error.set(errorMessage(e)); this.load(); },
     });
   }

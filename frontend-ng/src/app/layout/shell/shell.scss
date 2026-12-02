@@ -216,9 +216,27 @@
 
 main { min-width: 0; padding: 8px 28px 40px; }
 
+/* ---------- рабочее место сотрудника ---------- */
+.staff-tag { margin-left: auto; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  color: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
+.badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; box-sizing: border-box;
+  display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: #e5484d; }
+.bank-date { min-height: 0; align-items: center;
+  small { display: block; font-size: 12px; opacity: .7; } b { font-size: 18px; } }
+.uname { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.role { font-size: 12px; font-weight: 500; color: var(--mat-sys-primary); }
+
+.mobile-nav { display: none; gap: 6px; padding: 0 16px 8px; overflow-x: auto; scrollbar-width: none;
+  a { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; text-decoration: none;
+    font-size: 13px; font-weight: 500; color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container);
+    .material-symbols-outlined { font-size: 18px; }
+    &.active { color: #fff; background: var(--app-green-grad); } }
+  .badge { margin-left: 2px; min-width: 18px; height: 18px; font-size: 11px; } }
+
 @media (max-width: 900px) {
   .uname { display: none; }
   .topbar, main { padding-left: 16px; padding-right: 16px; }
   .app { grid-template-columns: 1fr; }
   .sidebar { display: none; }
+  .mobile-nav { display: flex; position: sticky; top: 78px; z-index: 39; background: var(--mat-sys-surface); padding-top: 4px; }
 }

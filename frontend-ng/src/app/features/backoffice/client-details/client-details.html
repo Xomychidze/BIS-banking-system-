@@ -1,87 +1,109 @@
 <div class="space-y-6">
-
   <a routerLink="/backoffice/clients" class="back-link">
-    ← Назад к списку клиентов
+    <span class="material-symbols-outlined">arrow_back</span>К списку клиентов
   </a>
 
-  <h1 class="page-title">Карточка клиента</h1>
-
   @if (loading()) {
-    <p>Загрузка...</p>
-  }
-
-  @if (error()) {
-    <p class="err">{{ error() }}</p>
+    <div class="sk tall"></div>
+    <div class="sk"></div>
+  } @else if (error()) {
+    <p class="err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() }}
+      <button class="ghost sm" (click)="load()">Повторить</button></p>
   }
 
   @if (client(); as c) {
     <div class="info-card">
-      <h2>Информация о клиенте</h2>
-
+      <div class="who">
+        <span class="av">{{ c.full_name.slice(0, 1) || '?' }}</span>
+        <div>
+          <h1 class="page-title">{{ c.full_name || 'Без имени' }}</h1>
+          <p class="subtitle">{{ c.email }}</p>
+        </div>
+        <span class="chip" [attr.data-s]="c.kyc_status">KYC: {{ KYC_STATUS[c.kyc_status] ?? c.kyc_status }}</span>
+      </div>
       <div class="info-grid">
-        <div><small>Имя</small><strong>{{ c.full_name }}</strong></div>
-        <div><small>Email</small><strong>{{ c.email }}</strong></div>
-        <div><small>Роль</small><strong>{{ c.role }}</strong></div>
-        <div><small>Статус KYC</small><strong>{{ c.kyc_status }}</strong></div>
-        <div><small>Дата регистрации</small><strong>{{ c.created_at | date:'dd.MM.yyyy HH:mm' }}</strong></div>
-        <div><small>ID клиента</small><strong>{{ c.id }}</strong></div>
+        <div><small>Роль</small><strong>{{ ROLE[c.role] ?? c.role }}</strong></div>
+        <div><small>Дата регистрации</small><strong>{{ c.created_at | date: 'dd.MM.yyyy HH:mm' }}</strong></div>
+        <div><small>Открытых счетов</small><strong>{{ openCount() }}</strong></div>
+        <div><small>ID клиента</small><strong class="mono">{{ c.id }}</strong></div>
       </div>
     </div>
 
-    <h2>Счета ({{ accounts().length }})</h2>
+    @if (notice()) {
+      <p class="ok" role="status"><span class="material-symbols-outlined">check_circle</span>{{ notice() }}</p>
+    }
 
+    <h2>Счета</h2>
+    @if (accounts().length === 0) {
+      <p class="empty-box">У клиента нет счетов. Счёт клиент открывает сам после одобрения KYC.</p>
+    } @else {
+      <div class="accs">
+        @for (a of accounts(); track a.id) {
+          <article class="acc" [class.closed]="a.status === 'closed'">
+            <div class="acc-top">
+              <span class="cur">{{ a.currency }}</span>
+              <div class="acc-id">
+                <b class="mono">{{ a.number }}</b>
+                <small>открыт {{ a.created_at | date: 'dd.MM.yyyy' }} · карт: {{ cardsOf(a.id) }}</small>
+              </div>
+              <span class="chip" [attr.data-s]="a.status">{{ ACCOUNT_STATUS[a.status] }}</span>
+            </div>
+
+            <div class="acc-bal">
+              <span>{{ money(a.balance.amount_minor, a.balance.currency) }}</span>
+              @if (a.hold && a.hold.amount_minor) { <small>в резерве {{ money(a.hold.amount_minor, a.hold.currency) }}</small> }
+            </div>
+
+            @if (a.status !== 'closed') {
+              @if (confirmId() === a.id) {
+                <div class="confirm" role="alertdialog" [attr.aria-label]="'Закрыть счёт ' + a.number">
+                  <p><b>Закрыть счёт {{ a.number }}?</b> Клиент больше не увидит его и не сможет проводить операции.
+                    @if (cardsOf(a.id)) { Карты счёта ({{ cardsOf(a.id) }}) тоже закроются. }
+                    История операций сохранится.</p>
+                  <input type="text" maxlength="255" placeholder="Причина (например: по заявлению клиента)"
+                         [value]="reason()" (input)="reason.set($any($event.target).value)" aria-label="Причина закрытия" />
+                  @if (closeError()) {
+                    <p class="err small" role="alert"><span class="material-symbols-outlined">error</span>{{ closeError() }}</p>
+                  }
+                  <div class="btns">
+                    <button class="ghost" (click)="cancelClose()" [disabled]="closing()">Отмена</button>
+                    <button class="danger" (click)="close(a)" [disabled]="closing()">
+                      {{ closing() ? 'Закрываем…' : 'Закрыть счёт' }}
+                    </button>
+                  </div>
+                </div>
+              } @else if (blocker(a); as why) {
+                <p class="hint"><span class="material-symbols-outlined">info</span>{{ why }}</p>
+              } @else {
+                <button class="ghost danger-text" (click)="askClose(a)">
+                  <span class="material-symbols-outlined">block</span>Закрыть счёт
+                </button>
+              }
+            }
+          </article>
+        }
+      </div>
+    }
+
+    <h2>Карты</h2>
     <div class="table-card">
       <table>
         <thead>
-          <tr>
-            <th>Номер счёта</th>
-            <th>Валюта</th>
-            <th>Баланс (minor units)</th>
-            <th>Статус</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (a of accounts(); track a.id) {
-            <tr>
-              <td>{{ a.number }}</td>
-              <td>{{ a.currency }}</td>
-              <td>{{ a.balance.amount_minor }}</td>
-              <td>{{ a.status }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="4" class="empty">Нет счетов</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <h2>Карты ({{ cards().length }})</h2>
-
-    <div class="table-card">
-      <table>
-        <thead>
-          <tr>
-            <th>Номер карты</th>
-            <th>Платёжная система</th>
-            <th>Срок действия</th>
-            <th>Статус</th>
-          </tr>
+          <tr><th>Номер карты</th><th>Система</th><th>Срок</th><th>Статус</th></tr>
         </thead>
         <tbody>
           @for (card of cards(); track card.id) {
             <tr>
-              <td>{{ card.masked_number }}</td>
-              <td>{{ card.brand }}</td>
+              <td class="mono">{{ card.masked_number }}</td>
+              <td>{{ card.brand === 'visa' ? 'Visa' : 'Mastercard' }}</td>
               <td>{{ card.expiry }}</td>
-              <td>{{ card.status }}</td>
+              <td><span class="chip" [attr.data-s]="card.status">{{ CARD_STATUS[card.status] }}</span></td>
             </tr>
           } @empty {
-            <tr><td colspan="4" class="empty">Нет карт</td></tr>
+            <tr><td colspan="4" class="empty">Карт нет</td></tr>
           }
         </tbody>
       </table>
     </div>
-
-    <p class="subtitle">Режим просмотра — без редактирования.</p>
   }
 </div>

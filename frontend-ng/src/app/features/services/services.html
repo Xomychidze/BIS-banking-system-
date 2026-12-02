@@ -20,19 +20,6 @@
   }
 </div>
 
-<div class="p-section"><h2>Скоро</h2><small>Мы над этим работаем</small></div>
-<div class="grid">
-  @for (s of soon; track s.title) {
-    <button type="button" class="p-tile svc soon" [style.--c]="s.color" (click)="notify(s)">
-      <div class="t-top">
-        <span class="p-ico"><span class="material-symbols-outlined">{{ s.icon }}</span></span>
-        <span class="p-badge soon">Скоро</span>
-      </div>
-      <b>{{ s.title }}</b>
-      <p>{{ s.text }}</p>
-    </button>
-  }
-</div>
 
 <section class="promo">
   <div>
@@ -41,7 +28,3 @@
   </div>
   <span class="material-symbols-outlined">lightbulb</span>
 </section>
-
-@if (toast.text(); as t) {
-  <div class="p-toast"><span class="material-symbols-outlined">info</span>{{ t }}</div>
-}

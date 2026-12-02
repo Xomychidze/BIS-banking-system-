@@ -1,10 +1,12 @@
+from django.apps import apps as django_apps
 from django.db import transaction
+from py_common.audit import write_audit
 from py_common.drf_auth import JWTAuthentication, has_role
 from py_common.problem import ProblemError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Account, AccountKind, Card, FraudCase, FraudCaseStatus
+from .models import Account, AccountKind, AccountStatus, Card, CardStatus, FraudCase, FraudCaseStatus
 from .services import ledger
 from .views import _iso, account_out, card_out
 
@@ -29,6 +31,38 @@ class ClientAccountsView(APIView):
             "accounts": [account_out(a) for a in accounts],
             "cards": [card_out(c) for c in cards],
         })
+
+
+class AccountCloseView(APIView):
+    """Оператор закрывает счёт клиента. Строку не удаляем (REVOKE DELETE в БД): только статус closed."""
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [has_role("operator", "admin")]
+
+    def post(self, request, account_id):
+        reason = request.data.get("reason", "") if isinstance(request.data, dict) else ""
+        if not isinstance(reason, str) or len(reason) > 255:
+            raise ProblemError("validation_error", "Ошибка валидации", 422,
+                               errors=[{"field": "reason", "message": "строка до 255 символов"}])
+        with transaction.atomic():
+            account = Account.objects.select_for_update().filter(id=account_id, kind=AccountKind.CUSTOMER).first()
+            if account is None:
+                raise ProblemError("account_not_found", "Счёт не найден", 404)
+            if account.status == AccountStatus.CLOSED:
+                raise ProblemError("conflict", "Счёт уже закрыт", 409)
+            if account.balance_minor != 0 or account.hold_minor != 0:
+                raise ProblemError("account_not_empty", "На счёте есть деньги или резерв", 409,
+                                   detail="Сначала выведите остаток: баланс и резерв должны быть 0")
+            # вклады живут в lending; модель берём через реестр, чтобы core не импортировал lending
+            deposit = django_apps.get_model("lending", "Deposit")
+            if deposit.objects.filter(account_id=account.id, status="active").exists():
+                raise ProblemError("account_not_empty", "К счёту привязан активный вклад", 409,
+                                   detail="Вклад вернёт деньги на этот счёт: сначала закройте вклад")
+            closed_cards = Card.objects.filter(account=account).exclude(status=CardStatus.CLOSED).update(status=CardStatus.CLOSED)
+            account.status = AccountStatus.CLOSED
+            account.save(update_fields=["status"])
+            write_audit(str(request.user.id), "account.close", ("account", str(account.id)),
+                        {"owner_id": str(account.owner_id), "reason": reason.strip(), "cards_closed": closed_cards})
+        return Response(account_out(account))
 
 
 def case_out(c: FraudCase) -> dict:

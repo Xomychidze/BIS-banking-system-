@@ -1,0 +1,87 @@
+<header class="head">
+  <div>
+    <h1 class="page-title">Добрый день{{ firstName() ? ', ' + firstName() : '' }}</h1>
+    <p class="subtitle">Что ждёт решения прямо сейчас. Самые старые дела сверху.</p>
+  </div>
+  <button class="ghost" (click)="load()" [disabled]="loading()">
+    <span class="material-symbols-outlined">refresh</span>Обновить
+  </button>
+</header>
+
+@if (error()) {
+  <p class="err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() }}
+    <button class="ghost sm" (click)="load()">Повторить</button></p>
+}
+
+<div class="tiles">
+  <a class="tile" routerLink="/backoffice/kyc" [class.hot]="kyc().length > 0">
+    <span class="ic kyc"><span class="material-symbols-outlined">fact_check</span></span>
+    <span><small>Заявки KYC</small><b>{{ loading() ? '…' : kyc().length }}</b><em>ждут проверки</em></span>
+  </a>
+  <a class="tile" routerLink="/backoffice/fraud" [class.hot]="fraud().length > 0">
+    <span class="ic fraud"><span class="material-symbols-outlined">gpp_maybe</span></span>
+    <span><small>Антифрод</small><b>{{ loading() ? '…' : fraud().length }}</b><em>переводов задержано</em></span>
+  </a>
+  <a class="tile" routerLink="/backoffice/clients">
+    <span class="ic cl"><span class="material-symbols-outlined">group</span></span>
+    <span><small>Клиенты</small><b>{{ clients() ?? '—' }}</b><em>всего в банке</em></span>
+  </a>
+  <a class="tile" routerLink="/backoffice/clock">
+    <span class="ic clk"><span class="material-symbols-outlined">schedule</span></span>
+    <span><small>Банковская дата</small><b>{{ clock() ? (clock()!.now | date: 'dd.MM.yyyy') : '—' }}</b>
+      <em>{{ clock()?.offset_days ? 'сдвиг +' + clock()!.offset_days + ' дн.' : 'без сдвига' }}</em></span>
+  </a>
+</div>
+
+@if (allClear()) {
+  <div class="clear">
+    <span class="material-symbols-outlined">task_alt</span>
+    <b>Очереди пусты</b>
+    <p>Новых заявок KYC и задержанных переводов нет. Можно найти клиента через поиск сверху.</p>
+  </div>
+} @else {
+  <div class="cols">
+    <section class="card">
+      <div class="card-head">
+        <h2>Ждут проверки KYC</h2>
+        <a routerLink="/backoffice/kyc">Вся очередь <span class="material-symbols-outlined">arrow_forward</span></a>
+      </div>
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) { <div class="sk"></div> }
+      } @else {
+        @for (a of kycTop(); track a.id) {
+          <a class="item" routerLink="/backoffice/kyc">
+            <span class="av">{{ a.full_name.slice(0, 1) }}</span>
+            <span class="txt"><b>{{ a.full_name }}</b><small>{{ a.email }}</small></span>
+            <span class="age" [class.old]="waiting(a.submitted_at).includes('дн')">{{ waiting(a.submitted_at) }}</span>
+          </a>
+        } @empty {
+          <p class="none"><span class="material-symbols-outlined">check_circle</span>Новых заявок нет</p>
+        }
+        @if (kyc().length > kycTop().length) { <p class="more">и ещё {{ kyc().length - kycTop().length }}</p> }
+      }
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Задержанные переводы</h2>
+        <a routerLink="/backoffice/fraud">Разобрать <span class="material-symbols-outlined">arrow_forward</span></a>
+      </div>
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) { <div class="sk"></div> }
+      } @else {
+        @for (c of fraudTop(); track c.id) {
+          <a class="item" routerLink="/backoffice/fraud">
+            <span class="av warn"><span class="material-symbols-outlined">priority_high</span></span>
+            <span class="txt"><b>{{ money(c.amount.amount_minor, c.amount.currency) }}</b>
+              <small>{{ c.reasons[0]?.message ?? (tail(c.from_account_id) + ' → ' + tail(c.to_account_id)) }}</small></span>
+            <span class="score" title="Балл риска">{{ c.score }}</span>
+          </a>
+        } @empty {
+          <p class="none"><span class="material-symbols-outlined">check_circle</span>Задержанных переводов нет</p>
+        }
+        @if (fraud().length > fraudTop().length) { <p class="more">и ещё {{ fraud().length - fraudTop().length }}</p> }
+      }
+    </section>
+  </div>
+}
