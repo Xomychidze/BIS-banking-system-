@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - nurik-week-26
       - feature/testing-analytics-integration
   pull_request:
 
@@ -32,3 +33,29 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -v
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-ng
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend-ng/package-lock.json
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npx ng build --configuration development
+
+  deploy-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose and Caddyfile
+        run: |
+          cp deploy/prod.env.example .env.prod
+          docker compose -f deploy/docker-compose.prod.yml --env-file .env.prod config -q
+          docker run --rm -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile

@@ -54,7 +54,7 @@ services:
     image: caddy:2-alpine
     ports: ["80:80", "443:443"]
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS::80}
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - www:/srv:ro
