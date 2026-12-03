@@ -47,7 +47,7 @@ class CasinoBet(models.Model):
         db_table = "casino_bets"
         constraints = [
             models.CheckConstraint(condition=Q(amount_minor__gt=0), name="casino_amount_positive"),
-            models.CheckConstraint(condition=Q(target__gte=2, target__lte=98), name="casino_target_range"),
+            models.CheckConstraint(condition=Q(target__gte=0, target__lte=98), name="casino_target_range"),
             models.CheckConstraint(condition=Q(roll__gte=0, roll__lte=9999), name="casino_roll_range"),
             models.UniqueConstraint(fields=["seed", "nonce"], name="casino_seed_nonce_uniq"),
             models.CheckConstraint(condition=Q(net_minor=models.F("payout_minor") - models.F("amount_minor")), name="casino_net_consistent"),

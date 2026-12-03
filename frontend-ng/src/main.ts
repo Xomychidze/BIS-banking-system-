@@ -11,6 +11,8 @@ function mocksEnabled(): boolean {
   try {
     const q = new URLSearchParams(location.search).get('mocks');
     if (q === '0' || q === '1') localStorage.setItem('mocks', q);
+    // За Caddy/Docker (порт 80/443) всегда настоящий бэкенд: иначе MSW подсовывает фейковый токен, и bank отвечает 401.
+    if (q === null && (location.port === '' || location.port === '80' || location.port === '443')) return false;
     return localStorage.getItem('mocks') !== '0';
   } catch {
     return true;

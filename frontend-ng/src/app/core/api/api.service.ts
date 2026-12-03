@@ -72,8 +72,8 @@ export class ApiService {
     return this.http.post<{ active: CasinoSeed; revealed: CasinoSeed | null }>(`${this.base}/casino/seed/rotate`, clientSeed ? { client_seed: clientSeed } : {});
   }
   casinoBets() { return this.http.get<{ items: CasinoBet[] }>(`${this.base}/casino/bets`).pipe(map(r => r.items)); }
-  casinoBet(body: { account_id: string; amount: Money; target: number }, idempotencyKey: string = crypto.randomUUID()) {
-    return this.http.post<CasinoBet>(`${this.base}/casino/bets`, { game: 'dice', ...body }, { headers: { 'Idempotency-Key': idempotencyKey } });
+  casinoBet(body: { account_id: string; amount: Money; game: 'dice' | 'slots'; target?: number }, idempotencyKey: string = crypto.randomUUID()) {
+    return this.http.post<CasinoBet>(`${this.base}/casino/bets`, body, { headers: { 'Idempotency-Key': idempotencyKey } });
   }
   casinoVerify(id: string) { return this.http.get<CasinoVerify>(`${this.base}/casino/bets/${id}/verify`); }
 

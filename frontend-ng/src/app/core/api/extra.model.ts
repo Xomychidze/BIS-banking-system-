@@ -5,13 +5,15 @@ export interface CasinoRules {
   game: string; currency: 'KZT'; rtp_percent: number; house_edge_percent: number;
   min_bet: Money; max_bet: Money; max_payout: Money; daily_loss_limit: Money; lost_last_24h: Money;
   how_it_works: string; demo: string;
+  games: string[];
+  slots: { rtp_percent: number; symbols: string[]; paytable: { combo: string; multiplier: number; chance_percent: number }[]; max_bet: Money };
 }
 export interface CasinoSeed {
   id: string; server_seed_hash: string; client_seed: string; nonce: number; active: boolean;
   server_seed: string | null; revealed_at: string | null;
 }
 export interface CasinoBet {
-  id: string; game: string; amount: Money; target: number; roll: number; roll_hundredths: number;
+  id: string; game: 'dice' | 'slots'; reels?: string[]; multiplier?: number; amount: Money; target: number; roll: number; roll_hundredths: number;
   win: boolean; payout: Money; net: Money; nonce: number; seed_hash: string; client_seed: string;
   server_seed: string | null; created_at: string;
 }

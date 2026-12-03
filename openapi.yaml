@@ -627,7 +627,7 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
     post:
       tags: [casino]
-      summary: "Ставка в «кости»: выигрыш, если бросок меньше target"
+      summary: "Ставка: game=dice (выигрыш, если бросок меньше target) или game=slots (3 барабана, target не нужен)"
       parameters:
         - { $ref: '#/components/parameters/IdempotencyKey' }
       requestBody:
@@ -1682,6 +1682,8 @@ components:
         lost_last_24h: { $ref: '#/components/schemas/Money' }
         how_it_works: { type: string }
         demo: { type: string }
+        games: { type: array, items: { type: string } }
+        slots: { type: object, description: "RTP, символы, таблица выплат и максимальная ставка слота" }
     CasinoSeed:
       type: object
       required: [id, server_seed_hash, client_seed, nonce, active, server_seed, revealed_at]
@@ -1705,20 +1707,22 @@ components:
         revealed: { allOf: [{ $ref: '#/components/schemas/CasinoSeed' }], nullable: true }
     CasinoBetCreate:
       type: object
-      required: [account_id, amount, target]
+      required: [account_id, amount]
       properties:
         account_id: { type: string, format: uuid }
         amount: { $ref: '#/components/schemas/Money' }
-        target: { type: integer, minimum: 2, maximum: 98, description: "Выигрыш, если бросок меньше target (шанс target%)" }
-        game: { type: string, enum: [dice], default: dice }
+        target: { type: integer, minimum: 2, maximum: 98, description: "Только для dice: выигрыш, если бросок меньше target (шанс target%)" }
+        game: { type: string, enum: [dice, slots], default: dice }
     CasinoBet:
       type: object
       required: [id, game, amount, target, roll, roll_hundredths, win, payout, net, nonce, seed_hash, client_seed, server_seed, created_at]
       properties:
         id: { type: string, format: uuid }
-        game: { type: string }
+        game: { type: string, enum: [dice, slots] }
+        reels: { type: array, items: { type: string }, description: "только slots: три символа барабанов" }
+        multiplier: { type: number, description: "только slots: множитель выплаты" }
         amount: { $ref: '#/components/schemas/Money' }
-        target: { type: integer }
+        target: { type: integer, description: "dice: шанс 2..98; slots: 0" }
         roll: { type: number, description: "0.00 .. 99.99" }
         roll_hundredths: { type: integer }
         win: { type: boolean }

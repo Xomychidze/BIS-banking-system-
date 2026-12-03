@@ -8,7 +8,7 @@ from py_common.problem import ProblemError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import fair, games
+from . import fair, games, slots
 from .models import CasinoBet, CasinoSeed
 
 
@@ -28,7 +28,10 @@ def seed_out(s: CasinoSeed, reveal=False) -> dict:
 
 def bet_out(b: CasinoBet) -> dict:
     s = b.seed
-    return {"id": str(b.id), "game": b.game, "amount": _m(b.amount_minor), "target": b.target,
+    extra = {}
+    if b.game == "slots":
+        extra = {"reels": [slots.SYMBOLS[i] for i in slots.reels(b.roll)], "multiplier": slots.outcome(b.roll)[0] / 100}
+    return {**extra, "id": str(b.id), "game": b.game, "amount": _m(b.amount_minor), "target": b.target,
             "roll": b.roll / 100, "roll_hundredths": b.roll, "win": b.win, "payout": _m(b.payout_minor),
             "net": _m(b.net_minor), "nonce": b.nonce, "seed_hash": s.server_seed_hash, "client_seed": s.client_seed,
             "server_seed": s.server_seed if not s.active else None, "created_at": _iso(b.created_at)}
@@ -47,6 +50,9 @@ class RulesView(APIView):
             "game": "dice", "currency": games.CURRENCY, "rtp_percent": fair.RTP_NUM, "house_edge_percent": 100 - fair.RTP_NUM,
             "min_bet": _m(games.MIN_BET), "max_bet": _m(games.MAX_BET), "max_payout": _m(games.MAX_PAYOUT),
             "daily_loss_limit": _m(games.loss_limit(uid)), "lost_last_24h": _m(games.lost_last_24h(uid)),
+            "games": ["dice", "slots"],
+            "slots": {"rtp_percent": slots.RTP_PERCENT, "symbols": slots.SYMBOLS, "paytable": slots.PAYTABLE,
+                      "max_bet": _m(games.MAX_PAYOUT // slots.MAX_MULTIPLIER)},
             "how_it_works": "Бросок 0.00-99.99 считается как HMAC-SHA256(server_seed, client_seed:nonce). "
                             "Хэш server_seed показан до ставок, сам сид раскрывается при замене пары.",
             "demo": "Игра на демо-деньгах учебного банка.",
@@ -97,8 +103,9 @@ class BetVerifyView(APIView):
         if s.active:
             return Response({"verifiable": False, "reason": "Серверный сид ещё не раскрыт: замените пару сидов (POST /casino/seed/rotate)"})
         value = fair.roll(s.server_seed, s.client_seed, b.nonce)
+        win_ok = (slots.payout(b.amount_minor, value) > b.amount_minor) == b.win if b.game == "slots" else fair.is_win(value, b.target) == b.win
         return Response({
             "verifiable": True, "hash_matches": fair.seed_hash(s.server_seed) == s.server_seed_hash,
             "recomputed_roll": value / 100, "roll": b.roll / 100, "roll_matches": value == b.roll,
-            "win_matches": fair.is_win(value, b.target) == b.win,
+            "win_matches": win_ok,
         })
