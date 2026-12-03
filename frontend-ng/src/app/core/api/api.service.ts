@@ -2,7 +2,8 @@ import type { paths } from './schema';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
-import type { KycApplication, KycSubmitRequest, Account, AccessToken, Card, CardIssued, CardIssueRequest, Money, LoginRequest, RegisterRequest, StatementPage, Transfer, TransferRequest, User } from './models';
+import type { DemoClock, FraudCase, FraudStatus } from '../../features/backoffice/fraud.model';
+import type { KycApplication, KycSubmitRequest, Account, AccessToken, Card, CardIssued, Deposit, DepositOpenRequest, CardIssueRequest, Money, LoginRequest, RegisterRequest, StatementPage, Transfer, TransferRequest, User } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -45,8 +46,22 @@ export class ApiService {
     return this.http.post<Card>(`${this.base}/cards/${id}/${action}`, {});
   }
 
-  statement(accountId: string, limit = 3) {
-    return this.http.get<StatementPage>(`${this.base}/accounts/${accountId}/statement`, { params: { limit } });
+  statement(accountId: string, limit = 3, cursor?: string | null) {
+    const params: Record<string, string | number> = { limit };
+    if (cursor) params['cursor'] = cursor;
+    return this.http.get<StatementPage>(`${this.base}/accounts/${accountId}/statement`, { params });
+  }
+
+  deposits() {
+    return this.http.get<{ items: Deposit[] }>(`${this.base}/deposits`).pipe(map(r => r.items));
+  }
+
+  openDeposit(body: DepositOpenRequest, idempotencyKey: string = crypto.randomUUID()) {
+    return this.http.post<Deposit>(`${this.base}/deposits`, body, { headers: { 'Idempotency-Key': idempotencyKey } });
+  }
+
+  closeDeposit(id: string, idempotencyKey: string = crypto.randomUUID()) {
+    return this.http.post<Deposit>(`${this.base}/deposits/${id}/close`, {}, { headers: { 'Idempotency-Key': idempotencyKey } });
   }
 
   transfer(body: TransferRequest, idempotencyKey: string = crypto.randomUUID()) {
@@ -80,6 +95,11 @@ export class ApiService {
     }>(`${this.base}/backoffice/clients/${userId}/accounts`);
   }
 
+  /** Оператор закрывает счёт клиента. Строка в БД остаётся (история, выписка), статус closed. */
+  backofficeCloseAccount(accountId: string, reason = '') {
+    return this.http.post<Account>(`${this.base}/backoffice/accounts/${accountId}/close`, { reason });
+  }
+
   kycQueue(status?: KycApplication['status']) {
     return this.http
       .get<{ items: KycApplication[] }>(`${this.base}/kyc/applications`, { params: status ? { status } : {} })
@@ -88,6 +108,28 @@ export class ApiService {
 
   kycDecide(id: string, decision: 'approved' | 'rejected', reason = '') {
     return this.http.post<KycApplication>(`${this.base}/kyc/applications/${id}/decision`, { decision, reason });
+  }
+
+  fraudCases(status: FraudStatus | 'all' = 'pending') {
+    return this.http
+      .get<{ items: FraudCase[] }>(`${this.base}/backoffice/fraud/cases`, { params: { status } })
+      .pipe(map(r => r.items));
+  }
+
+  fraudDecide(id: string, action: 'release' | 'reject', note = '') {
+    return this.http.post<FraudCase>(`${this.base}/backoffice/fraud/cases/${id}/${action}`, { note });
+  }
+
+  demoClock() {
+    return this.http.get<DemoClock>(`${this.base}/demo/clock`);
+  }
+
+  demoClockAdvance(days: number) {
+    return this.http.post<DemoClock>(`${this.base}/demo/clock/advance`, { days });
+  }
+
+  demoClockReset() {
+    return this.http.post<DemoClock>(`${this.base}/demo/clock/reset`, {});
   }
 
   me() {

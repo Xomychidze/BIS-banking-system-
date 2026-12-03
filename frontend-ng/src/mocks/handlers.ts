@@ -91,6 +91,85 @@ const db = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TAKEN_EMAILS = ['taken@example.com'];
 
+const fraudCases = [
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', status: 'pending', from_account_id: ACC_KZT, to_account_id: ACC_USD,
+    owner_id: '99999999-9999-4999-8999-999999999999', amount: { amount_minor: 1_500_000_00, currency: 'KZT' },
+    comment: 'Покупка авто', score: 70,
+    reasons: [{ code: 'amount_high', message: 'Крупная сумма перевода' }, { code: 'new_recipient_large', message: 'Первый крупный перевод новому получателю' }],
+    transfer_id: null, decided_by: null, decision_note: '', created_at: new Date().toISOString(), decided_at: null as string | null,
+  },
+] as Array<{ id: string; status: 'pending' | 'released' | 'rejected'; [k: string]: unknown; decided_at: string | null }>;
+
+let clockOffsetDays = 0;
+const clockOut = () => ({
+  now: new Date(Date.now() + clockOffsetDays * 86400000).toISOString(),
+  real_now: new Date().toISOString(),
+  offset_days: clockOffsetDays,
+  offset_seconds: clockOffsetDays * 86400,
+});
+const bankNowMs = () => Date.now() + clockOffsetDays * 86400000;
+
+// ---------- проводки (для выписки) ----------
+type EntryKind = 'transfer_in' | 'transfer_out' | 'topup' | 'fx' | 'interest' | 'fee' | 'reversal';
+type MockEntry = {
+  seq: number; account_id: string; id: string; created_at: string; kind: EntryKind;
+  amount: { amount_minor: number; currency: Cur }; balance_after: { amount_minor: number; currency: Cur }; description: string;
+};
+const ledger: MockEntry[] = [];
+let ledgerSeq = 0;
+const tail4 = (a: MockAccount) => a.number.slice(-4);
+
+/** Двигает баланс и пишет строку выписки (как Posting в бэкенде: balance_after после операции). */
+function post(acc: MockAccount, delta: number, kind: EntryKind, description: string, at = new Date(bankNowMs()).toISOString()) {
+  acc.balance.amount_minor += delta;
+  ledgerSeq += 1;
+  ledger.push({
+    seq: ledgerSeq, account_id: acc.id, id: String(ledgerSeq), created_at: at, kind, description,
+    amount: { amount_minor: Math.abs(delta), currency: acc.currency },
+    balance_after: { amount_minor: acc.balance.amount_minor, currency: acc.currency },
+  });
+}
+
+// История по счетам: стартовые балансы собираются из проводок, поэтому остатки в выписке сходятся.
+(() => {
+  const [kzt, usd] = db.accounts;
+  kzt.balance.amount_minor = 0;
+  usd.balance.amount_minor = 0;
+  post(kzt, 120_000_000, 'topup', 'Пополнение счёта', '2026-11-01T09:15:00Z');
+  post(kzt, 50_000_000, 'transfer_in', 'Перевод от Данияр А.', '2026-11-10T14:02:00Z');
+  post(kzt, -15_000_000, 'transfer_out', 'Перевод на карту •••• 1234', '2026-11-15T18:40:00Z');
+  post(kzt, -4_500_000, 'transfer_out', 'Перевод по email a***@example.com', '2026-11-20T11:05:00Z');
+  post(kzt, -500_000, 'transfer_out', 'Перевод на счёт •••• 7781', '2026-11-20T11:30:00Z');
+  post(usd, 250_000, 'topup', 'Пополнение счёта', '2026-11-02T10:00:00Z');
+})();
+
+// ---------- вклады: та же формула и таблица ставок, что в services/bank/apps/lending ----------
+type MockDeposit = {
+  id: string; account_id: string; currency: Cur; amount_minor: number; rate_bps: number; term_days: number;
+  opened_at: number; status: 'active' | 'closed'; closed_at: number | null; payout_minor: number | null;
+};
+const deposits: MockDeposit[] = [];
+const DAY = 86400000;
+const rateForTerm = (t: number) => (t <= 89 ? 800 : t <= 179 ? 1000 : 1200);
+const accruedMinor = (p: number, bps: number, days: number) => Math.floor((2 * p * bps * days + 10000 * 365) / (2 * 10000 * 365));
+const depositOut = (d: MockDeposit) => {
+  const now = d.closed_at ?? bankNowMs();
+  const elapsed = Math.max(0, Math.floor((now - d.opened_at) / DAY));
+  const matures = d.opened_at + d.term_days * DAY;
+  const money = (m: number) => ({ amount_minor: m, currency: d.currency });
+  return {
+    id: d.id, account_id: d.account_id, amount: money(d.amount_minor), rate_bps: d.rate_bps, term_days: d.term_days,
+    opened_at: new Date(d.opened_at).toISOString(), matures_at: new Date(matures).toISOString(), status: d.status,
+    days_elapsed: elapsed,
+    accrued_interest: money(d.status === 'closed' ? d.payout_minor! - d.amount_minor : accruedMinor(d.amount_minor, d.rate_bps, Math.min(elapsed, d.term_days))),
+    expected_interest: money(accruedMinor(d.amount_minor, d.rate_bps, d.term_days)),
+    matured: bankNowMs() >= matures,
+    closed_at: d.closed_at ? new Date(d.closed_at).toISOString() : null,
+    payout: d.payout_minor === null ? null : money(d.payout_minor),
+  };
+};
+
 export const handlers = [
   // ---------- auth ----------
   http.post('/api/v1/auth/register', async ({ request }) => {
@@ -195,7 +274,7 @@ export const handlers = [
     if (!acc) return problem(404, 'account_not_found', 'Not found');
     const { amount } = (await request.json()) as { amount: { amount_minor: number } };
     if (!Number.isInteger(amount?.amount_minor) || amount.amount_minor <= 0) return problem(422, 'validation_error', 'Validation error');
-    acc.balance.amount_minor += amount.amount_minor;
+    post(acc, amount.amount_minor, 'topup', 'Пополнение счёта');
     return HttpResponse.json(acc, { status: 201 });
   }),
 
@@ -277,24 +356,112 @@ export const handlers = [
     return HttpResponse.json(c);
   }),
 
-  http.get('/api/v1/accounts/:id/statement', ({ request }) => {
+  http.get('/api/v1/accounts/:id/statement', ({ request, params }) => {
     if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    if (!db.accounts.some(a => a.id === params['id'])) return problem(404, 'account_not_found', 'Not found');
+    const q = new URL(request.url).searchParams;
+    const limit = Number(q.get('limit') ?? 20);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) return problem(422, 'validation_error', 'Validation error');
+    const cursor = q.get('cursor');
+    const before = cursor ? Number(atob(cursor)) : Infinity;
+    const rows = ledger.filter(e => e.account_id === params['id'] && e.seq < before).sort((a, b) => b.seq - a.seq);
+    const page = rows.slice(0, limit);
     return HttpResponse.json({
-      items: [
-        { id: crypto.randomUUID(), created_at: '2026-04-14T16:20:00Z', kind: 'transfer_out',
-          amount: { amount_minor: 5_000_000, currency: 'KZT' },
-          balance_after: { amount_minor: 150_000_000, currency: 'KZT' },
-          description: 'Перевод на карту •••• 1234' },
-        { id: crypto.randomUUID(), created_at: '2026-04-13T12:30:00Z', kind: 'fee',
-          amount: { amount_minor: 200_000, currency: 'KZT' },
-          balance_after: { amount_minor: 155_000_000, currency: 'KZT' },
-          description: 'Оплата мобильной связи' },
-        { id: crypto.randomUUID(), created_at: '2026-04-12T18:10:00Z', kind: 'transfer_in',
-          amount: { amount_minor: 10_000_000, currency: 'KZT' },
-          balance_after: { amount_minor: 155_200_000, currency: 'KZT' },
-          description: 'Пополнение счёта' },
-      ],
+      items: page.map(({ seq: _s, account_id: _a, ...e }) => e),
+      next_cursor: rows.length > limit ? btoa(String(page[page.length - 1].seq)) : null,
     });
+  }),
+
+  // ---------- вклады ----------
+  http.get('/api/v1/deposits', ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    return HttpResponse.json({ items: [...deposits].reverse().map(depositOut) });
+  }),
+  http.post('/api/v1/deposits', async ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    if (!request.headers.get('Idempotency-Key')) return problem(422, 'idempotency_key_required', 'Key required');
+    const body = (await request.json()) as { account_id: string; amount: { amount_minor: number; currency: Cur }; term_days: number };
+    if (!Number.isInteger(body.term_days) || body.term_days < 30 || body.term_days > 365)
+      return problem(422, 'validation_error', 'Validation error', undefined, [{ field: 'term_days', message: 'целое число от 30 до 365' }]);
+    const m = body.amount?.amount_minor;
+    if (!Number.isInteger(m) || m < 100_000 || m > 1_000_000_000)
+      return problem(422, 'validation_error', 'Validation error', undefined, [{ field: 'amount.amount_minor', message: 'сумма вклада от 1 000 до 10 000 000 в основных единицах' }]);
+    const acc = db.accounts.find(a => a.id === body.account_id);
+    if (!acc) return problem(404, 'account_not_found', 'Not found');
+    if (acc.currency !== body.amount.currency) return problem(422, 'currency_mismatch', 'Currency mismatch');
+    if (acc.status !== 'active') return problem(422, 'account_frozen', 'Account frozen');
+    if (acc.balance.amount_minor < m) return problem(422, 'insufficient_funds', 'Insufficient funds');
+    if (deposits.filter(d => d.status === 'active').length >= 5) return problem(422, 'limit_exceeded', 'Не больше 5 активных вкладов');
+    const d: MockDeposit = {
+      id: crypto.randomUUID(), account_id: acc.id, currency: acc.currency, amount_minor: m, rate_bps: rateForTerm(body.term_days),
+      term_days: body.term_days, opened_at: bankNowMs(), status: 'active', closed_at: null, payout_minor: null,
+    };
+    deposits.push(d);
+    post(acc, -m, 'transfer_out', `Открытие вклада ${d.id}`);
+    return HttpResponse.json(depositOut(d), { status: 201 });
+  }),
+  http.get('/api/v1/deposits/:id', ({ request, params }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    const d = deposits.find(x => x.id === params['id']);
+    return d ? HttpResponse.json(depositOut(d)) : problem(404, 'not_found', 'Вклад не найден');
+  }),
+  http.post('/api/v1/deposits/:id/close', ({ request, params }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    if (!request.headers.get('Idempotency-Key')) return problem(422, 'idempotency_key_required', 'Key required');
+    const d = deposits.find(x => x.id === params['id']);
+    if (!d) return problem(404, 'not_found', 'Вклад не найден');
+    if (d.status !== 'active') return problem(409, 'conflict', 'Вклад уже закрыт');
+    const now = bankNowMs();
+    const interest = now >= d.opened_at + d.term_days * DAY ? accruedMinor(d.amount_minor, d.rate_bps, d.term_days) : 0;
+    const acc = db.accounts.find(a => a.id === d.account_id)!;
+    post(acc, d.amount_minor + interest, 'transfer_in', `Закрытие вклада ${d.id}`);
+    Object.assign(d, { status: 'closed', closed_at: now, payout_minor: d.amount_minor + interest });
+    return HttpResponse.json(depositOut(d));
+  }),
+
+  // ---------- закрытие счёта оператором ----------
+  http.post('/api/v1/backoffice/accounts/:id/close', ({ request, params }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    const acc = db.accounts.find(a => a.id === params['id']);
+    if (!acc) return problem(404, 'account_not_found', 'Счёт не найден');
+    if (acc.status === 'closed') return problem(409, 'conflict', 'Счёт уже закрыт');
+    if (acc.balance.amount_minor !== 0 || acc.hold.amount_minor !== 0)
+      return problem(409, 'account_not_empty', 'На счёте есть деньги или резерв');
+    if (deposits.some(d => d.account_id === acc.id && d.status === 'active'))
+      return problem(409, 'account_not_empty', 'К счёту привязан активный вклад');
+    acc.status = 'closed';
+    db.cards.filter(c => c.account_id === acc.id).forEach(c => (c.status = 'closed'));
+    return HttpResponse.json(acc);
+  }),
+
+  // ---------- антифрод и демо-часы (бэк-офис) ----------
+  http.get('/api/v1/backoffice/fraud/cases', ({ request }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    const status = new URL(request.url).searchParams.get('status') ?? 'pending';
+    const items = fraudCases.filter(c => status === 'all' || c.status === status);
+    return HttpResponse.json({ items });
+  }),
+  http.post('/api/v1/backoffice/fraud/cases/:id/:action', ({ request, params }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    const c = fraudCases.find(x => x.id === params['id']);
+    if (!c) return problem(404, 'not_found', 'Not found');
+    if (c.status !== 'pending') return problem(409, 'conflict', 'Already resolved');
+    c.status = params['action'] === 'release' ? 'released' : 'rejected';
+    c.decided_at = new Date().toISOString();
+    return HttpResponse.json(c);
+  }),
+  http.get('/api/v1/demo/clock', () => HttpResponse.json(clockOut())),
+  http.post('/api/v1/demo/clock/advance', async ({ request }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    const { days } = (await request.json()) as { days: number };
+    clockOffsetDays += days;
+    return HttpResponse.json(clockOut());
+  }),
+  http.post('/api/v1/demo/clock/reset', ({ request }) => {
+    if (roleFromAuth(request) !== 'operator') return problem(403, 'forbidden', 'Forbidden');
+    clockOffsetDays = 0;
+    return HttpResponse.json(clockOut());
   }),
 
   // ---------- transfers ----------
@@ -306,18 +473,23 @@ export const handlers = [
       from_account_id: string;
       to_account_id?: string;
       to_card_number?: string;
+      to_email?: string;
       amount: { amount_minor: number; currency: string };
     };
     const from = db.accounts.find(x => x.id === body.from_account_id);
-    const toId = body.to_account_id ?? db.pans.get(body.to_card_number ?? '');
+    // email в моках: любой другой счёт той же валюты (реальный поиск по email делает бэкенд)
+    const byEmail = body.to_email
+      ? db.accounts.find(x => x.id !== body.from_account_id && x.currency === body.amount.currency && x.status === 'active')?.id
+      : undefined;
+    const toId = body.to_account_id ?? byEmail ?? db.pans.get(body.to_card_number ?? '');
     const to = db.accounts.find(x => x.id === toId);
     if (!from || !to) return problem(404, 'account_not_found', 'Not found');
     if (from.id === to.id) return problem(422, 'validation_error', 'Validation error', 'Нельзя переводить на тот же счёт');
     if (from.currency !== to.currency || body.amount.currency !== from.currency) return problem(422, 'currency_mismatch', 'Currency mismatch');
     if (from.status !== 'active' || to.status !== 'active') return problem(422, 'account_frozen', 'Account frozen');
     if (body.amount.amount_minor > from.balance.amount_minor) return problem(422, 'insufficient_funds', 'Insufficient funds');
-    from.balance.amount_minor -= body.amount.amount_minor;
-    to.balance.amount_minor += body.amount.amount_minor;
+    post(from, -body.amount.amount_minor, 'transfer_out', `Перевод на счёт •••• ${tail4(to)}`);
+    post(to, body.amount.amount_minor, 'transfer_in', `Перевод со счёта •••• ${tail4(from)}`);
 
     return HttpResponse.json(
       {

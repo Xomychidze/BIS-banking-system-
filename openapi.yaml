@@ -45,6 +45,34 @@ paths:
         '403':
           description: Доступ запрещён
 
+  /backoffice/accounts/{accountId}/close:
+    post:
+      tags: [backoffice]
+      summary: Закрыть счёт клиента (оператор, админ)
+      description: >
+        Счёт не удаляется: строки accounts и проводки в БД удалять нельзя (история и выписка остаются).
+        Статус становится closed, клиент больше не видит счёт, карты счёта закрываются.
+        Закрыть можно только пустой счёт: баланс и резерв 0, нет активных вкладов. Иначе 409 account_not_empty.
+      parameters:
+        - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 255, description: "Причина (попадает в аудит)" }
+      responses:
+        '200':
+          description: Счёт закрыт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /demo/clock:
     get:
       tags: [demo]
@@ -714,6 +742,7 @@ components:
             - conflict
             - method_not_allowed
             - account_frozen
+            - account_not_empty
             - card_not_found
             - limit_exceeded
             - service_unavailable
@@ -789,11 +818,13 @@ components:
       oneOf:
         - required: [to_account_id]
         - required: [to_card_number]
-      description: Укажите ровно одно из to_account_id или to_card_number
+        - required: [to_email]
+      description: Укажите ровно одно из to_account_id, to_card_number или to_email
       properties:
         from_account_id: { type: string, format: uuid }
         to_account_id: { type: string, format: uuid }
         to_card_number: { type: string, description: "Номер карты получателя (16 цифр, можно с пробелами)" }
+        to_email: { type: string, format: email, description: "Email получателя: перевод на его основной активный счёт в той же валюте. Получатель должен быть клиентом с одобренным KYC; иначе 404 (причина не раскрывается)" }
         amount: { $ref: '#/components/schemas/Money' }
         comment: { type: string, maxLength: 140 }
     Transfer:

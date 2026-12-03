@@ -4,7 +4,7 @@
 """
 from dataclasses import dataclass
 
-LIMIT_AMOUNT_MINOR = 1_000_000_00      # 1 000 000 ₸: крупный перевод
+LIMIT_AMOUNT_MINOR = 400_000_00        # 400 000 ₸: крупный перевод (задержка)
 HIGH_AMOUNT_MINOR = 5_000_000_00       # 5 000 000 ₸: очень крупный, сразу на отказ
 MAX_PER_10MIN = 3                      # больше 3 переводов за 10 минут: частота
 DAILY_SUM_LIMIT_MINOR = 3_000_000_00   # сумма за 24 часа
@@ -48,7 +48,7 @@ def rule_new_recipient(ctx):
 
 def rule_new_account(ctx):
     if ctx.sender_account_age_days < NEW_ACCOUNT_DAYS and ctx.amount.amount_minor >= NEW_RECIPIENT_MINOR:
-        return RuleResult(10, "new_account", "Счёт отправителя открыт менее суток назад")
+        return RuleResult(5, "new_account", "Счёт отправителя открыт менее суток назад")
     return None
 
 

@@ -40,6 +40,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
 }
 .section { margin: 0; font-size: 18px; font-weight: 600; }
 .section-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.acc-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; }
 .topup { position: relative; z-index: 1; align-self: flex-start; }
 
 .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }

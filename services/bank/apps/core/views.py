@@ -29,7 +29,7 @@ from .models import (
     Transfer,
 )
 from .services import cards as card_tools
-from .services import ledger
+from .services import identity_client, ledger
 from .services.identity_client import require_kyc
 
 STAFF = ("operator", "admin")
@@ -208,6 +208,30 @@ class TopupView(APIView):
 
 
 # ---------- переводы ----------
+def _mask_email(email: str) -> str:
+    name, _, domain = email.partition("@")
+    return f"{name[:1]}***@{domain}"
+
+
+def _resolve_email(request, raw, currency) -> tuple[uuid.UUID, str]:
+    """Получатель по email -> его основной счёт в этой валюте. Любая неудача выглядит одинаково (не раскрываем,
+    кто зарегистрирован): нет такого клиента, он не прошёл KYC, у него нет счёта в этой валюте."""
+    if not isinstance(raw, str) or not re.fullmatch(r"[^@\s]{1,64}@[^@\s]{1,255}", raw.strip()) or len(raw) > 254:
+        raise _validation("to_email", "ожидается email")
+    email = raw.strip().lower()
+    user = identity_client.find_user_by_email(email)
+    not_found = ProblemError("not_found", "Получатель не найден", 404, detail="Получатель не найден или не может принять перевод")
+    if user is None or user.get("kyc_status") != "approved" or not user.get("is_active"):
+        raise not_found
+    owner = uuid.UUID(user["user_id"])
+    if owner == _user_id(request):
+        raise _validation("to_email", "это ваш email: для переводов себе выберите «Между счетами»")
+    acc = Account.objects.filter(owner_id=owner, kind=AccountKind.CUSTOMER, currency=currency,
+                                 status=AccountStatus.ACTIVE).order_by("created_at").first()
+    if acc is None:
+        raise not_found
+    return acc.id, f"Перевод по email {_mask_email(email)}"
+
 class TransferCreateView(APIView):
     @idempotent(IdempotencyRecord)
     def post(self, request):
@@ -217,13 +241,15 @@ class TransferCreateView(APIView):
         comment = body.get("comment", "")
         if not isinstance(comment, str) or len(comment) > 140:
             raise _validation("comment", "строка до 140 символов")
-        to_id_raw, card_number = body.get("to_account_id"), body.get("to_card_number")
-        if bool(to_id_raw) == bool(card_number):
-            raise _validation("to_account_id", "укажите ровно одно: to_account_id или to_card_number")
+        to_id_raw, card_number, to_email = body.get("to_account_id"), body.get("to_card_number"), body.get("to_email")
+        if sum(bool(x) for x in (to_id_raw, card_number, to_email)) != 1:
+            raise _validation("to_account_id", "укажите ровно одно: to_account_id, to_card_number или to_email")
         require_kyc(request.user.id)
 
         to_description = ""
-        if card_number:
+        if to_email:
+            to_id, to_description = _resolve_email(request, to_email, currency)
+        elif card_number:
             number = re.sub(r"[ -]", "", str(card_number))
             card = None
             if card_tools.luhn_valid(number):

@@ -23,7 +23,8 @@ def test_крупный_перевод_задерживается_с_причи�
 
 
 def test_чуть_ниже_порога_проходит():
-    assert evaluate(ctx(amount=999_999_99)).action == "allow"
+    assert evaluate(ctx(amount=399_999_99)).action == "allow"
+    assert evaluate(ctx(amount=400_000_00)).action == "flag"
 
 
 def test_очень_крупный_отклоняется():
@@ -52,7 +53,7 @@ def test_новый_получатель_плюс_крупная_сумма_за
 
 
 def test_сумма_за_сутки_выше_лимита():
-    d = evaluate(ctx(amount=500_000_00, sum24=2_600_000_00))
+    d = evaluate(ctx(amount=399_999_99, sum24=2_700_000_00))
     assert d.action == "flag" and d.reasons == ["daily_sum"]
 
 
@@ -61,6 +62,12 @@ def test_баллы_складываются_и_не_больше_100():
     assert d.action == "deny" and d.score == 100
 
 
-def test_новый_счёт_плюс_новый_получатель_задерживает():
+def test_новый_счёт_плюс_новый_получатель_небольшая_сумма_проходит():
     d = evaluate(ctx(amount=300_000_00, new=True, age=0))
-    assert d.action == "flag" and d.score == 40
+    assert d.action == "allow" and d.score == 35
+
+
+def test_демо_сценарий_новый_клиент_первый_крупный_перевод_новому_получателю_задерживается():
+    # свежий счёт + новый получатель + 1,5 млн: 40 + 30 + 5 = 75, это задержка, а не отказ
+    d = evaluate(ctx(amount=1_500_000_00, new=True, age=0))
+    assert d.action == "flag" and d.score == 75

@@ -1,95 +1,166 @@
-import { Component, computed, signal } from '@angular/core';
-import { createToast, tenge } from '../../shared/money-ui';
+import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { ApiService } from '../../core/api/api.service';
+import { errorMessage, problemOf } from '../../core/api/errors';
+import type { Account, Deposit } from '../../core/api/models';
+import { formatMoney } from '../../shared/format-money';
+import { CURRENCY_SYMBOL, createToast } from '../../shared/money-ui';
+import { parseMoney } from '../../shared/parse-money';
 
-interface DepositProduct {
-  id: string;
-  title: string;
-  text: string;
-  icon: string;
-  color: string;
-  rate: number;              // годовая ставка, %
-  terms: number[];           // доступные сроки, месяцев
-  topup: boolean;            // можно пополнять
-  withdraw: boolean;         // можно снимать
-}
+/** Как в бэкенде (services/bank/apps/lending/deposits.py): ставку выбирает банк по сроку. */
+const RATE_TABLE: [upto: number, bps: number][] = [[89, 800], [179, 1000], [365, 1200]];
+export const rateForTerm = (days: number) => RATE_TABLE.find(([upto]) => days <= upto)?.[1] ?? 1200;
 
-/* Демо-условия. */
-const PRODUCTS: DepositProduct[] = [
-  { id: 'save', title: 'Сберегательный', text: 'Максимальная ставка, без снятия до конца срока', icon: 'savings', color: '#34d399',
-    rate: 16.2, terms: [3, 6, 12, 24], topup: false, withdraw: false },
-  { id: 'accum', title: 'Накопительный', text: 'Пополняйте когда угодно, ставка чуть ниже', icon: 'trending_up', color: '#3b82f6',
-    rate: 14.8, terms: [6, 12, 24], topup: true, withdraw: false },
-  { id: 'flex', title: 'Гибкий', text: 'Пополнение и частичное снятие без потери процентов', icon: 'sync_alt', color: '#8b5cf6',
-    rate: 12.5, terms: [3, 6, 12], topup: true, withdraw: true },
-];
+/** Проценты за days дней, целые тиыны с округлением половины вверх (та же формула, что в БД). */
+export const interestMinor = (p: number, bps: number, days: number) =>
+  Math.floor((2 * p * bps * days + 10000 * 365) / (2 * 10000 * 365));
+
+const MIN_TERM = 30, MAX_TERM = 365;
+const MIN_MAJOR = 1_000, MAX_MAJOR = 10_000_000;
+const MAX_ACTIVE = 5;
 
 @Component({
   selector: 'app-deposits',
+  imports: [DatePipe, RouterLink],
   templateUrl: './deposits.html',
   styleUrls: ['../../shared/page-kit.scss', './deposits.scss'],
 })
-export class Deposits {
-  protected readonly products = PRODUCTS;
-  protected readonly tenge = tenge;
+export class Deposits implements OnInit {
+  private api = inject(ApiService);
+
+  protected readonly money = formatMoney;
+  protected readonly SYM = CURRENCY_SYMBOL;
   protected readonly toast = createToast();
-  protected readonly MIN = 50_000;
-  protected readonly MAX = 50_000_000;
+  protected readonly MIN_TERM = MIN_TERM;
+  protected readonly MAX_TERM = MAX_TERM;
+  protected readonly MAX_ACTIVE = MAX_ACTIVE;
+  protected readonly tiers = RATE_TABLE.map(([upto, bps], i) => ({
+    from: i === 0 ? MIN_TERM : RATE_TABLE[i - 1][0] + 1, upto, pct: bps / 100,
+  }));
 
-  productId = signal('save');
-  amount = signal(1_000_000);
-  term = signal(12);
-  monthlyTopup = signal(0);
-  capitalize = signal(true);
+  deposits = signal<Deposit[]>([]);
+  accounts = signal<Account[]>([]);
+  bankNow = signal<string | null>(null);
+  loading = signal(true);
+  error = signal<string | null>(null);
 
-  product = computed(() => PRODUCTS.find(p => p.id === this.productId())!);
-  amountPct = computed(() => `${((this.amount() - this.MIN) / (this.MAX - this.MIN)) * 100}%`);
+  // форма открытия
+  accountId = signal<string>('');
+  amountText = signal('100 000');
+  term = signal(180);
+  opening = signal(false);
+  formError = signal<string | null>(null);
 
-  /** Помесячный расчёт: капитализация (проценты к телу) или выплата процентов отдельно. */
-  result = computed(() => {
-    const r = this.product().rate / 100 / 12;
-    const add = this.product().topup ? this.monthlyTopup() : 0;
-    let body = this.amount();
-    let interest = 0;
-    let invested = this.amount();
-    const points: number[] = [body];
-    for (let m = 1; m <= this.term(); m++) {
-      const inc = body * r;
-      interest += inc;
-      if (this.capitalize()) body += inc;
-      if (m < this.term()) { body += add; invested += add; }
-      points.push(this.capitalize() ? body : body + interest);
+  // закрытие: id вклада, для которого показано подтверждение
+  confirmId = signal<string | null>(null);
+  closing = signal<string | null>(null);
+
+  active = computed(() => this.deposits().filter(d => d.status === 'active'));
+  closed = computed(() => this.deposits().filter(d => d.status === 'closed'));
+  openAccounts = computed(() => this.accounts().filter(a => a.status === 'active'));
+  account = computed(() => this.accounts().find(a => a.id === this.accountId()) ?? null);
+
+  rateBps = computed(() => rateForTerm(this.term()));
+  termPct = computed(() => `${((this.term() - MIN_TERM) / (MAX_TERM - MIN_TERM)) * 100}%`);
+  amountMinor = computed(() => parseMoney(this.amountText()));
+  expected = computed(() => {
+    const m = this.amountMinor();
+    return m ? interestMinor(m, this.rateBps(), this.term()) : 0;
+  });
+
+  /** Текст проблемы с формой или null, если можно открывать. */
+  invalid = computed(() => {
+    const a = this.account(), m = this.amountMinor();
+    if (!a) return 'Выберите счёт';
+    if (m === null) return 'Введите сумму, например 150 000';
+    if (m < MIN_MAJOR * 100) return `Минимум ${MIN_MAJOR.toLocaleString('ru-RU')} ${this.SYM[a.currency]}`;
+    if (m > MAX_MAJOR * 100) return `Максимум ${MAX_MAJOR.toLocaleString('ru-RU')} ${this.SYM[a.currency]}`;
+    if (m > a.balance.amount_minor) return 'На счёте недостаточно денег';
+    if (this.active().length >= MAX_ACTIVE) return `Не больше ${MAX_ACTIVE} активных вкладов`;
+    return null;
+  });
+
+  totalActive = computed(() => {
+    const byCur = new Map<string, { body: number; interest: number }>();
+    for (const d of this.active()) {
+      const t = byCur.get(d.amount.currency) ?? { body: 0, interest: 0 };
+      t.body += d.amount.amount_minor;
+      t.interest += d.accrued_interest.amount_minor;
+      byCur.set(d.amount.currency, t);
     }
-    const final = this.capitalize() ? body : body + interest;
-    return { final, interest, invested, points };
+    return [...byCur].map(([currency, t]) => ({ currency: currency as Account['currency'], ...t }));
   });
 
-  /** Ломаная для графика роста (viewBox 0 0 300 100). */
-  chart = computed(() => {
-    const p = this.result().points;
-    const min = p[0], max = p[p.length - 1] || 1;
-    const span = max - min || 1;
-    const pts = p.map((v, i) => `${(i / (p.length - 1)) * 300},${92 - ((v - min) / span) * 80}`);
-    return { line: pts.join(' '), area: `0,100 ${pts.join(' ')} 300,100` };
-  });
+  ngOnInit() { this.load(); }
 
-  /** Эффективная ставка с учётом капитализации, %. */
-  effective = computed(() => {
-    const r = this.product().rate / 100 / 12;
-    return this.capitalize() ? (Math.pow(1 + r, 12) - 1) * 100 : this.product().rate;
-  });
-
-  choose(p: DepositProduct) {
-    this.productId.set(p.id);
-    if (!p.terms.includes(this.term())) this.term.set(p.terms[Math.min(1, p.terms.length - 1)]);
-    if (!p.topup) this.monthlyTopup.set(0);
+  load() {
+    this.loading.set(true);
+    this.error.set(null);
+    forkJoin({ deposits: this.api.deposits(), accounts: this.api.accounts() }).subscribe({
+      next: ({ deposits, accounts }) => {
+        this.deposits.set(deposits);
+        this.accounts.set(accounts);
+        if (!accounts.some(a => a.id === this.accountId() && a.status === 'active')) {
+          this.accountId.set(accounts.find(a => a.status === 'active')?.id ?? '');
+        }
+        this.loading.set(false);
+      },
+      error: e => { this.error.set(errorMessage(e)); this.loading.set(false); },
+    });
+    // Банковская дата: чтобы после перемотки демо-часов было видно, «какое сегодня число» для процентов.
+    this.api.demoClock().subscribe({ next: c => this.bankNow.set(c.now), error: () => this.bankNow.set(null) });
   }
 
-  setAmount(e: Event) { this.amount.set(Number((e.target as HTMLInputElement).value)); }
-  setTopup(e: Event) { this.monthlyTopup.set(Number((e.target as HTMLInputElement).value)); }
-
-  pct(n: number) { return n.toFixed(1).replace('.', ',') + '%'; }
+  setTerm(e: Event) { this.term.set(Number((e.target as HTMLInputElement).value)); }
 
   open() {
-    this.toast.show('Открытие депозита онлайн появится в следующей версии. Расчёт носит справочный характер.');
+    const a = this.account(), m = this.amountMinor();
+    if (this.invalid() || !a || m === null || this.opening()) return;
+    this.opening.set(true);
+    this.formError.set(null);
+    this.api.openDeposit({ account_id: a.id, amount: { amount_minor: m, currency: a.currency }, term_days: this.term() }).subscribe({
+      next: d => {
+        this.opening.set(false);
+        this.toast.show(`Вклад открыт: ${formatMoney(d.amount.amount_minor, d.amount.currency)} под ${this.pct(d.rate_bps)}`);
+        this.load();
+      },
+      error: e => { this.opening.set(false); this.formError.set(this.depositError(e)); },
+    });
+  }
+
+  close(d: Deposit) {
+    if (this.closing()) return;
+    this.closing.set(d.id);
+    this.api.closeDeposit(d.id).subscribe({
+      next: r => {
+        this.closing.set(null);
+        this.confirmId.set(null);
+        this.toast.show(`Вклад закрыт, на счёт вернулось ${formatMoney(r.payout?.amount_minor ?? r.amount.amount_minor, r.amount.currency)}`);
+        this.load();
+      },
+      error: e => { this.closing.set(null); this.confirmId.set(null); this.error.set(errorMessage(e)); this.load(); },
+    });
+  }
+
+  /** Ошибки бэкенда понятным текстом (общий словарь + поле из validation_error). */
+  private depositError(e: unknown) {
+    const p = problemOf(e);
+    if (p?.code === 'limit_exceeded') return `Не больше ${MAX_ACTIVE} активных вкладов. Закройте один, чтобы открыть новый.`;
+    if (p?.code === 'validation_error' && p.errors?.[0]) return `Проверьте данные: ${p.errors[0].message}`;
+    return errorMessage(e);
+  }
+
+  /** Доля срока, прошедшая с открытия, 0..100. */
+  progress(d: Deposit) { return Math.min(100, (d.days_elapsed / d.term_days) * 100); }
+  pct(bps: number) { return (bps / 100).toLocaleString('ru-RU') + '%'; }
+  accountTail(id: string) {
+    const a = this.accounts().find(x => x.id === id);
+    return '•••• ' + (a?.number ?? id).slice(-4);
+  }
+  daysWord(n: number) {
+    const m10 = n % 10, m100 = n % 100;
+    return m10 === 1 && m100 !== 11 ? 'день' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'дня' : 'дней';
   }
 }

@@ -8,6 +8,7 @@ import json
 import os
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from py_common.problem import ProblemError
@@ -61,3 +62,21 @@ def require_kyc(user_id: str) -> None:
         return
     if get_kyc_status(str(user_id)) != "approved":
         raise ProblemError("kyc_required", "Нужно пройти KYC", 403, detail="Операция доступна после одобрения KYC")
+
+
+def find_user_by_email(email: str) -> dict | None:
+    """Пользователь по email или None. Если identity недоступен: 503 (деньги не двигаем)."""
+    base = os.environ.get("IDENTITY_URL", "http://127.0.0.1:8002").rstrip("/")
+    req = urllib.request.Request(
+        f"{base}/internal/v1/users/by-email?" + urllib.parse.urlencode({"email": email}),
+        headers={"X-Service-Key": os.environ.get("INTERNAL_SERVICE_KEY", "")},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=2) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise ProblemError("service_unavailable", "Не удалось найти получателя", 503) from None
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+        raise ProblemError("service_unavailable", "Не удалось найти получателя", 503) from None

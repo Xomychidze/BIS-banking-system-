@@ -1,4 +1,4 @@
-import type { components } from './schema';
+import type { components, paths } from './schema';
 
 type S = components['schemas'];
 
@@ -18,3 +18,5 @@ export type CardIssued = S['CardIssued'];
 export type CardIssueRequest = S['CardIssueRequest'];
 export type KycApplication = S['KycApplication'];
 export type KycSubmitRequest = S['KycSubmitRequest'];
+export type Deposit = S['Deposit'];
+export type DepositOpenRequest = paths['/deposits']['post']['requestBody']['content']['application/json'];

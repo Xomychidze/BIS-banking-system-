@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme.service';
-import { createToast } from '../../shared/money-ui';
 
 const ROLE = { client: 'Клиент', operator: 'Оператор', admin: 'Администратор' } as const;
 const KYC = {
@@ -25,7 +24,6 @@ export class Settings {
   protected auth = inject(AuthService);
   protected theme = inject(ThemeService);
   private router = inject(Router);
-  protected readonly toast = createToast();
   protected readonly ROLE = ROLE;
 
   user = this.auth.user;
@@ -41,10 +39,6 @@ export class Settings {
   toggle(key: keyof Prefs) {
     this.prefs.update(p => ({ ...p, [key]: !p[key] }));
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs())); } catch { /* приватный режим */ }
-  }
-
-  soon(what: string) {
-    this.toast.show(`${what}: появится в следующей версии.`);
   }
 
   logout() {

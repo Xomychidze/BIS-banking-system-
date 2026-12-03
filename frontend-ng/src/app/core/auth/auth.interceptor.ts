@@ -15,12 +15,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(withToken(req)).pipe(
     catchError(err => {
       if (err instanceof HttpErrorResponse && err.status === 401 && !isAuthCall) {
+        // Сессию сбрасываем ТОЛЬКО если не удался сам refresh.
+        // Ошибка повторного запроса (422, 404 и т.д.) — обычная ошибка бизнес-логики.
         return auth.refresh().pipe(
-          switchMap(() => next(withToken(req))),
           catchError(e => {
             auth.clear();
             return throwError(() => e);
           }),
+          switchMap(() => next(withToken(req))),
         );
       }
       return throwError(() => err);

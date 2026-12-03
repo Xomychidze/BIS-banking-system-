@@ -21,6 +21,474 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/backoffice/accounts/{accountId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Закрыть счёт клиента (оператор, админ)
+         * @description Счёт не удаляется: строки accounts и проводки в БД удалять нельзя (история и выписка остаются). Статус становится closed, клиент больше не видит счёт, карты счёта закрываются. Закрыть можно только пустой счёт: баланс и резерв 0, нет активных вкладов. Иначе 409 account_not_empty.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    accountId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Причина (попадает в аудит) */
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Счёт закрыт */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Account"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demo/clock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Банковское время (реальное время плюс сдвиг демо-часов) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Часы */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DemoClock"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demo/clock/advance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Перемотать время вперёд (оператор и админ) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        days: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Часы после перемотки */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DemoClock"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demo/clock/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Сбросить демо-часы (оператор и админ) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Часы после сброса */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DemoClock"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backoffice/fraud/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Переводы, задержанные антифродом (оператор и админ) */
+        get: {
+            parameters: {
+                query?: {
+                    status?: "pending" | "released" | "rejected" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Список */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["FraudCase"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backoffice/fraud/cases/{caseId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отпустить задержанный перевод (деньги переводятся) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    caseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FraudDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description Случай после решения */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FraudCase"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backoffice/fraud/cases/{caseId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Отклонить задержанный перевод (резерв снимается) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    caseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["FraudDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description Случай после решения */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FraudCase"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Мои вклады (проценты считаются по банковскому времени) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Список */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["Deposit"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        /**
+         * Открыть вклад со счёта клиента
+         * @description Ставку выбирает банк по сроку (до 89 дней 8%, до 179 дней 10%, до 365 дней 12%). Не больше 5 активных вкладов
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        account_id: string;
+                        amount: components["schemas"]["Money"];
+                        term_days: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Вклад открыт, деньги списаны со счёта */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deposit"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                422: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deposits/{depositId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Один вклад */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    depositId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Вклад */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deposit"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deposits/{depositId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Закрыть вклад (в срок вклад и проценты, досрочно только вклад) */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                };
+                path: {
+                    depositId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Вклад закрыт */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Deposit"];
+                    };
+                };
+                401: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/backoffice/clients": {
         parameters: {
             query?: never;
@@ -447,6 +915,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Transfer"];
+                    };
+                };
+                /** @description Задержан антифродом (status flagged). Деньги зарезервированы, ждут решения оператора. В reasons причины */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FlaggedTransfer"];
                     };
                 };
                 401: components["responses"]["Problem"];
@@ -1039,7 +1516,7 @@ export interface components {
              * @description Машинный код, фронт превращает его в текст (errors.ts)
              * @enum {string}
              */
-            code: "validation_error" | "unauthorized" | "forbidden" | "account_not_found" | "transfer_not_found" | "fx_rate_not_found" | "insufficient_funds" | "currency_mismatch" | "kyc_required" | "fraud_denied" | "idempotency_key_required" | "idempotency_conflict" | "rate_limited" | "not_found" | "conflict" | "method_not_allowed" | "account_frozen" | "card_not_found" | "limit_exceeded" | "service_unavailable" | "internal_error";
+            code: "validation_error" | "unauthorized" | "forbidden" | "account_not_found" | "transfer_not_found" | "fx_rate_not_found" | "insufficient_funds" | "currency_mismatch" | "kyc_required" | "fraud_denied" | "idempotency_key_required" | "idempotency_conflict" | "rate_limited" | "not_found" | "conflict" | "method_not_allowed" | "account_frozen" | "account_not_empty" | "card_not_found" | "limit_exceeded" | "service_unavailable" | "internal_error";
             correlation_id: string;
             errors?: {
                 field?: string;
@@ -1102,7 +1579,7 @@ export interface components {
             items: components["schemas"]["StatementEntry"][];
             next_cursor?: string | null;
         };
-        /** @description Укажите ровно одно из to_account_id или to_card_number */
+        /** @description Укажите ровно одно из to_account_id, to_card_number или to_email */
         TransferRequest: {
             /** Format: uuid */
             from_account_id: string;
@@ -1110,9 +1587,14 @@ export interface components {
             to_account_id?: string;
             /** @description Номер карты получателя (16 цифр, можно с пробелами) */
             to_card_number?: string;
+            /**
+             * Format: email
+             * @description Email получателя: перевод на его основной активный счёт в той же валюте. Получатель должен быть клиентом с одобренным KYC; иначе 404 (причина не раскрывается)
+             */
+            to_email?: string;
             amount: components["schemas"]["Money"];
             comment?: string;
-        } & (unknown | unknown);
+        } & (unknown | unknown | unknown);
         Transfer: {
             /** Format: uuid */
             id: string;
@@ -1125,6 +1607,73 @@ export interface components {
             status: "completed" | "flagged" | "rejected";
             /** Format: date-time */
             created_at: string;
+        };
+        Deposit: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            account_id: string;
+            amount: components["schemas"]["Money"];
+            /** @description Годовая ставка в базисных пунктах (1200 = 12%) */
+            rate_bps: number;
+            term_days: number;
+            /** Format: date-time */
+            opened_at: string;
+            /** Format: date-time */
+            matures_at: string;
+            /** @enum {string} */
+            status: "active" | "closed";
+            days_elapsed: number;
+            accrued_interest: components["schemas"]["Money"];
+            expected_interest: components["schemas"]["Money"];
+            matured: boolean;
+            /** Format: date-time */
+            closed_at?: string | null;
+            payout?: components["schemas"]["Money"] | null;
+        };
+        DemoClock: {
+            /** Format: date-time */
+            now: string;
+            /** Format: date-time */
+            real_now: string;
+            offset_days: number;
+            offset_seconds: number;
+        };
+        FraudReason: {
+            /** @example amount_high */
+            code: string;
+            message: string;
+        };
+        FlaggedTransfer: components["schemas"]["Transfer"] & {
+            reasons: components["schemas"]["FraudReason"][];
+        };
+        FraudDecisionRequest: {
+            note?: string;
+        };
+        FraudCase: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "released" | "rejected";
+            /** Format: uuid */
+            from_account_id: string;
+            /** Format: uuid */
+            to_account_id: string;
+            /** Format: uuid */
+            owner_id: string;
+            amount: components["schemas"]["Money"];
+            comment?: string;
+            score: number;
+            reasons: components["schemas"]["FraudReason"][];
+            /** Format: uuid */
+            transfer_id?: string | null;
+            /** Format: uuid */
+            decided_by?: string | null;
+            decision_note?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            decided_at?: string | null;
         };
         Card: {
             /** Format: uuid */

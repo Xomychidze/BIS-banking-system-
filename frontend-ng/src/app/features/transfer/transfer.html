@@ -49,6 +49,9 @@
         <button type="button" [class.on]="mode() === 'card'" (click)="setMode('card')">
           <span class="material-symbols-outlined">credit_card</span>На карту
         </button>
+        <button type="button" [class.on]="mode() === 'email'" (click)="setMode('email')">
+          <span class="material-symbols-outlined">alternate_email</span>По email
+        </button>
       </div>
 
       <div class="p-field">
@@ -91,6 +94,17 @@
               }
             </div>
           }
+        </div>
+      } @else if (mode() === 'email') {
+        <div class="p-field">
+          <label for="t-email">Email получателя</label>
+          <div class="card-in" [class.ok]="emailOk()">
+            <span class="material-symbols-outlined">alternate_email</span>
+            <input id="t-email" name="email" type="email" placeholder="name@example.com" autocomplete="off"
+                   [ngModel]="emailText()" (ngModelChange)="setEmail($event)" />
+            @if (emailOk()) { <span class="material-symbols-outlined good">verified</span> }
+          </div>
+          <p class="p-hint">Деньги придут на основной счёт получателя в той же валюте. Получатель должен быть клиентом банка с пройденным KYC.</p>
         </div>
       } @else {
         <div class="p-field">
