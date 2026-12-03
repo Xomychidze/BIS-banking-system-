@@ -1,0 +1,24 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 28px; }
+.card { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: var(--app-radius);
+  border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-low);
+  h2 { margin: 0; font-size: 18px; } }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--mat-sys-on-surface-variant); }
+input[type=text], select { padding: 10px 12px; border-radius: 10px; font: inherit; color: var(--mat-sys-on-surface);
+  border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); }
+input[type=range] { width: 100%; accent-color: #22c55e; }
+.hint { margin: 0; font-size: 13px; color: var(--mat-sys-on-surface-variant); &.warn { color: #f59e0b; } }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; }
+dl { margin: 0; display: grid; gap: 4px; dt { font-size: 12px; color: var(--mat-sys-on-surface-variant); } dd { margin: 0 0 8px; } }
+.result { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; border-radius: 14px;
+  background: rgb(239 68 68 / .12);
+  &.win { background: rgb(34 197 94 / .15); }
+  .roll { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; } }
+.reveal { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface-container); }
+.bets { display: flex; flex-direction: column; gap: 10px; }
+.bet { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 18px;
+  border-radius: 14px; border: 1px solid var(--mat-sys-outline-variant);
+  .b-main { display: flex; flex-direction: column; gap: 2px; small { color: var(--mat-sys-on-surface-variant); } }
+  &.win .b-main b { color: #22c55e; } }
+.p-badge.bad { background: rgb(239 68 68 / .2); color: #ef4444; }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 12px 20px; border-radius: 12px;
+  background: #0b0e12; color: #fff; box-shadow: 0 12px 30px -10px rgb(0 0 0 / .5); }

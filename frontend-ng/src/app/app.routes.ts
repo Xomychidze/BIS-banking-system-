@@ -19,6 +19,8 @@ export const routes: Routes = [
       { path: 'deposits', canActivate: [clientAreaGuard], loadComponent: () => import('./features/deposits/deposits').then(m => m.Deposits) },
       { path: 'investments', canActivate: [clientAreaGuard], loadComponent: () => import('./features/investments/investments').then(m => m.Investments) },
       { path: 'services', canActivate: [clientAreaGuard], loadComponent: () => import('./features/services/services').then(m => m.Services) },
+      { path: 'casino', canActivate: [clientAreaGuard], loadComponent: () => import('./features/casino/casino').then(m => m.Casino) },
+      { path: 'chain', canActivate: [clientAreaGuard], loadComponent: () => import('./features/chain/chain').then(m => m.Chain) },
       { path: 'settings', canActivate: [clientAreaGuard], loadComponent: () => import('./features/settings/settings').then(m => m.Settings) },
       { path: 'dev/msw', loadComponent: () => import('./features/dev/msw-test/msw-test').then(m => m.MswTest) },
       {

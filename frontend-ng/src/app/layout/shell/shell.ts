@@ -43,6 +43,8 @@ export class Shell {
       { to: '/cards', label: 'Карты', icon: 'credit_card', exact: false },
       { to: '/loans', label: 'Кредиты', icon: 'percent', exact: false },
       { to: '/deposits', label: 'Вклады', icon: 'savings', exact: false },
+      { to: '/chain', label: 'Блокчейн', icon: 'link', exact: false },
+      { to: '/casino', label: 'Казино', icon: 'casino', exact: false },
       { to: '/services', label: 'Сервисы', icon: 'grid_view', exact: false },
       { to: '/kyc', label: 'Верификация', icon: 'verified_user', exact: false },
       { to: '/settings', label: 'Настройки', icon: 'settings', exact: false },

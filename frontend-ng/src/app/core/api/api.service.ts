@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import type { DemoClock, FraudCase, FraudStatus } from '../../features/backoffice/fraud.model';
+import type { CasinoBet, CasinoRules, CasinoSeed, CasinoVerify, ChainState, ChainVerify, TransferProof } from './extra.model';
 import type { KycApplication, KycSubmitRequest, Account, AccessToken, Card, CardIssued, Deposit, DepositOpenRequest, CardIssueRequest, Money, LoginRequest, RegisterRequest, StatementPage, Transfer, TransferRequest, User } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -63,6 +64,23 @@ export class ApiService {
   closeDeposit(id: string, idempotencyKey: string = crypto.randomUUID()) {
     return this.http.post<Deposit>(`${this.base}/deposits/${id}/close`, {}, { headers: { 'Idempotency-Key': idempotencyKey } });
   }
+
+  // ---- казино (демо-деньги) ----
+  casinoRules() { return this.http.get<CasinoRules>(`${this.base}/casino/rules`); }
+  casinoSeed() { return this.http.get<CasinoSeed>(`${this.base}/casino/seed`); }
+  casinoRotate(clientSeed?: string) {
+    return this.http.post<{ active: CasinoSeed; revealed: CasinoSeed | null }>(`${this.base}/casino/seed/rotate`, clientSeed ? { client_seed: clientSeed } : {});
+  }
+  casinoBets() { return this.http.get<{ items: CasinoBet[] }>(`${this.base}/casino/bets`).pipe(map(r => r.items)); }
+  casinoBet(body: { account_id: string; amount: Money; target: number }, idempotencyKey: string = crypto.randomUUID()) {
+    return this.http.post<CasinoBet>(`${this.base}/casino/bets`, { game: 'dice', ...body }, { headers: { 'Idempotency-Key': idempotencyKey } });
+  }
+  casinoVerify(id: string) { return this.http.get<CasinoVerify>(`${this.base}/casino/bets/${id}/verify`); }
+
+  // ---- цепочка блоков ----
+  chain() { return this.http.get<ChainState>(`${this.base}/chain`); }
+  chainVerify() { return this.http.post<ChainVerify>(`${this.base}/chain/verify`, {}); }
+  transferProof(id: string) { return this.http.get<TransferProof>(`${this.base}/chain/proof/${id}`); }
 
   transfer(body: TransferRequest, idempotencyKey: string = crypto.randomUUID()) {
     return this.http.post<Transfer>(`${this.base}/transfers`, body, {
