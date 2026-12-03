@@ -1,7 +1,7 @@
 from django.urls import path
 
 from . import views
-from .backoffice import AccountCloseView, ClientAccountsView, FraudCaseDecisionView, FraudCaseListView
+from .backoffice import AccountCloseView, AuditView, ClientAccountsView, IntegrityView, FraudCaseDecisionView, FraudCaseListView
 
 urlpatterns = [
     path(
@@ -9,6 +9,9 @@ urlpatterns = [
         ClientAccountsView.as_view(),
     ),
     path("backoffice/accounts/<uuid:account_id>/close", AccountCloseView.as_view()),
+    path("backoffice/integrity", IntegrityView.as_view()),
+    path("audit", AuditView.as_view()),
+    path("safe-mode/freeze-all", views.FreezeAllView.as_view()),
     path("backoffice/fraud/cases", FraudCaseListView.as_view()),
     path("backoffice/fraud/cases/<uuid:case_id>/release", FraudCaseDecisionView.as_view(), {"action": "release"}),
     path("backoffice/fraud/cases/<uuid:case_id>/reject", FraudCaseDecisionView.as_view(), {"action": "reject"}),

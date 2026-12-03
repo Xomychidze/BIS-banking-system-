@@ -16,6 +16,7 @@ from py_common.problem import ProblemError, problem_response
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common import ratelimit
 from apps.fraud.decision import explain as fraud_explain
 
 from .models import (
@@ -29,7 +30,7 @@ from .models import (
     Transfer,
 )
 from .services import cards as card_tools
-from .services import identity_client, ledger
+from .services import identity_client, ledger, safemode
 from .services.identity_client import require_kyc
 
 STAFF = ("operator", "admin")
@@ -61,7 +62,7 @@ def _money(value, field="amount") -> tuple[int, str]:
     amount, currency = value.get("amount_minor"), value.get("currency")
     if isinstance(amount, bool) or not isinstance(amount, int):
         raise _validation(f"{field}.amount_minor", "ожидается целое число (minor units)")
-    if currency not in CURRENCY_EXPONENT:
+    if not isinstance(currency, str) or currency not in CURRENCY_EXPONENT:
         raise _validation(f"{field}.currency", "неизвестная валюта")
     return amount, currency
 
@@ -147,7 +148,7 @@ class AccountListCreateView(APIView):
 
     def post(self, request):
         currency = _body(request).get("currency")
-        if currency not in CURRENCY_EXPONENT:
+        if not isinstance(currency, str) or currency not in CURRENCY_EXPONENT:
             raise _validation("currency", "неизвестная валюта")
         require_kyc(request.user.id)
         return Response(account_out(ledger.open_account(_user_id(request), currency)), status=201)
@@ -233,8 +234,13 @@ def _resolve_email(request, raw, currency) -> tuple[uuid.UUID, str]:
     return acc.id, f"Перевод по email {_mask_email(email)}"
 
 class TransferCreateView(APIView):
-    @idempotent(IdempotencyRecord)
     def post(self, request):
+        # лимит снаружи идемпотентности: 429 не запоминается за ключом, повтор позже пройдёт
+        ratelimit.check(f"transfer:{request.user.id}", ratelimit.transfers_limit())
+        return self._create(request)
+
+    @idempotent(IdempotencyRecord)
+    def _create(self, request):
         body = _body(request)
         from_id = _uuid(body.get("from_account_id"), "from_account_id")
         amount, currency = _money(body.get("amount"))
@@ -260,6 +266,7 @@ class TransferCreateView(APIView):
         else:
             to_id = _uuid(to_id_raw, "to_account_id")
 
+        safemode.check_transfer(actor_id=_user_id(request), to_account_id=to_id, amount_minor=amount, currency=currency)
         outcome, result = ledger.submit_transfer(actor_id=_user_id(request), from_id=from_id, to_id=to_id,
                                                  amount_minor=amount, currency=currency, comment=comment,
                                                  to_description=to_description)
@@ -348,3 +355,13 @@ class CardActionView(APIView):
             card.save(update_fields=["status"])
             write_audit(str(request.user.id), f"card.{action}", ("card", str(card.id)), {"last4": card.last4})
         return Response(card_out(card))
+
+
+class FreezeAllView(APIView):
+    """Паника: заморозить все действующие карты клиента одним запросом (безопасный режим)."""
+
+    def post(self, request):
+        with transaction.atomic():
+            n = Card.objects.filter(owner_id=_user_id(request), status=CardStatus.ACTIVE).update(status=CardStatus.FROZEN)
+            write_audit(str(_user_id(request)), "safe_mode.freeze_all", ("user", str(_user_id(request))), {"cards": n})
+        return Response({"frozen_cards": n})
