@@ -19,6 +19,8 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.lending",
     "apps.savings",
+    "apps.chain",
+    "apps.casino",
     "apps.fraud",
     "apps.fx",
     "apps.common",

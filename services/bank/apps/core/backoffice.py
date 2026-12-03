@@ -1,5 +1,6 @@
 from django.apps import apps as django_apps
 from django.db import transaction
+from django.utils import timezone
 from py_common.audit import write_audit
 from py_common.drf_auth import JWTAuthentication, has_role
 from py_common.problem import ProblemError
@@ -114,3 +115,65 @@ class FraudCaseDecisionView(APIView):
             case = ledger.resolve_case(case_id=case_id, operator_id=request.user.id,
                                        release=action == "release", note=note)
         return Response(case_out(case))
+
+
+# ---------- сверка и аудит (оператор/админ) ----------
+INTEGRITY_TEXT = {
+    "ledger_zero_sum_per_currency": "Сумма всех проводок по каждой валюте равна 0",
+    "account_balance_equals_postings": "Баланс каждого счёта равен сумме его проводок",
+    "hold_not_above_balance": "Резерв не больше баланса",
+    "deposits_account_equals_active_deposits": "Счёт «Депозиты» равен сумме действующих вкладов",
+    "loans_account_equals_outstanding_principal": "Счёт «Кредиты» равен непогашенному основному долгу",
+    "savings_account_equals_active_goals": "Счёт «Копилки» равен накопленному по активным целям",
+}
+
+
+class IntegrityView(APIView):
+    """Сверка всего банка одним запросом: функция БД bank_integrity_report()."""
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [has_role("operator", "admin")]
+
+    def get(self, request):
+        from django.db import connection
+
+        with connection.cursor() as cur:
+            cur.execute("SELECT check_name, ok, diff_minor FROM bank_integrity_report()")
+            rows = cur.fetchall()
+        checks = [{"name": n, "text": INTEGRITY_TEXT.get(n, n), "ok": bool(ok), "diff_minor": int(diff)} for n, ok, diff in rows]
+        return Response({"ok": all(c["ok"] for c in checks), "checked_at": _iso(timezone.now()), "checks": checks})
+
+
+class AuditView(APIView):
+    """Журнал действий: ?action=&actor=&from=&to=&limit=. Только чтение (в БД нет UPDATE/DELETE)."""
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [has_role("operator", "admin")]
+
+    def get(self, request):
+        from datetime import UTC, date, datetime, time, timedelta
+
+        from py_common.auditlog.models import AuditLog
+
+        def bad(field, msg):
+            return ProblemError("validation_error", "Ошибка валидации", 422, errors=[{"field": field, "message": msg}])
+
+        qs = AuditLog.objects.all()
+        p = request.query_params
+        if p.get("action"):
+            qs = qs.filter(action__startswith=p["action"][:64])
+        if p.get("actor"):
+            qs = qs.filter(actor=p["actor"][:128])
+        try:
+            if p.get("from"):
+                qs = qs.filter(created_at__gte=datetime.combine(date.fromisoformat(p["from"]), time.min, tzinfo=UTC))
+            if p.get("to"):
+                qs = qs.filter(created_at__lt=datetime.combine(date.fromisoformat(p["to"]), time.min, tzinfo=UTC) + timedelta(days=1))
+        except ValueError:
+            raise bad("from", "даты в формате ГГГГ-ММ-ДД") from None
+        try:
+            limit = min(max(int(p.get("limit", 100)), 1), 500)
+        except ValueError:
+            raise bad("limit", "целое число от 1 до 500") from None
+        items = [{"id": str(a.id), "created_at": _iso(a.created_at), "actor": a.actor, "action": a.action,
+                  "object_type": a.object_type, "object_id": a.object_id, "details": a.details,
+                  "correlation_id": a.correlation_id} for a in qs.order_by("-created_at")[:limit]]
+        return Response({"items": items})

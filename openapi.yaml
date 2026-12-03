@@ -255,6 +255,409 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /backoffice/integrity:
+    get:
+      tags: [backoffice]
+      summary: Сверка всего банка (функция БД bank_integrity_report)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IntegrityReport' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /audit:
+    get:
+      tags: [backoffice]
+      summary: Журнал действий (оператор, админ)
+      parameters:
+        - { name: action, in: query, schema: { type: string }, description: 'префикс действия, напр. loan.' }
+        - { name: actor, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditList' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /goals:
+    get:
+      tags: [goals]
+      summary: Мои цели-копилки
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoalList' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [goals]
+      summary: Создать цель
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoalCreate' }
+      responses:
+        '201':
+          description: Цель создана
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Goal' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /goals/{goalId}:
+    get:
+      tags: [goals]
+      summary: Одна цель
+      parameters:
+        - { name: goalId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Goal' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /goals/{goalId}/deposit:
+    post:
+      tags: [goals]
+      summary: "Пополнить копилку со счёта (цель достигнута: деньги вернутся на счёт)"
+      parameters:
+        - { name: goalId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoalMoveRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Goal' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /goals/{goalId}/withdraw:
+    post:
+      tags: [goals]
+      summary: Вывести из копилки на счёт
+      parameters:
+        - { name: goalId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoalMoveRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Goal' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /loans/quote:
+    post:
+      tags: [loans]
+      summary: "Расчёт и «что если»: решение, ставка, график, причины (без записи в БД)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoanTerms' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoanQuote' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /loans:
+    get:
+      tags: [loans]
+      summary: Мои кредиты
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoanList' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [loans]
+      summary: Оформить кредит (только при решении approve)
+      description: Выдача проводкой от служебного счёта «Кредиты». Не больше 3 активных кредитов
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoanCreate' }
+      responses:
+        '201':
+          description: Кредит выдан на счёт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Loan' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /loans/{loanId}:
+    get:
+      tags: [loans]
+      summary: Один кредит с графиком платежей
+      parameters:
+        - { name: loanId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Loan' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /loans/{loanId}/repay:
+    post:
+      tags: [loans]
+      summary: Оплатить ближайший платёж (последний закрывает кредит)
+      parameters:
+        - { name: loanId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Loan' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /safe-mode:
+    get:
+      tags: [safe-mode]
+      summary: "Безопасный режим: лимит, потрачено за 24 часа, доверенные"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafeMode' }
+        '401': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [safe-mode]
+      summary: Включить/выключить режим, задать личный дневной лимит
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SafeModeUpdate' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafeMode' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /safe-mode/recipients:
+    get:
+      tags: [safe-mode]
+      summary: Доверенные получатели
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrustedRecipientList' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [safe-mode]
+      summary: Добавить доверенного получателя (счёт)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrustedRecipientCreate' }
+      responses:
+        '201':
+          description: Добавлен
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrustedRecipient' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /safe-mode/recipients/{recipientId}:
+    delete:
+      tags: [safe-mode]
+      summary: Убрать из доверенных
+      parameters:
+        - { name: recipientId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Удалён }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /safe-mode/freeze-all:
+    post:
+      tags: [safe-mode]
+      summary: "Паника: заморозить все действующие карты"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FreezeAllResult' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /chain:
+    get:
+      tags: [chain]
+      summary: "Цепочка блоков журнала: высота, хэш головы, последние блоки (новое запечатывается лениво)"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChainInfo' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /chain/verify:
+    post:
+      tags: [chain]
+      summary: Пересчитать всю цепочку из проводок и найти подделку
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChainVerify' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /chain/proof/{transferId}:
+    get:
+      tags: [chain]
+      summary: "Блокчейн-квитанция перевода: проводки, путь Меркла, блок (только участнику)"
+      parameters:
+        - { name: transferId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChainProof' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /backoffice/chain/seal:
+    post:
+      tags: [backoffice]
+      summary: Запечатать новые проводки в блок сейчас (оператор)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChainSealResult' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /casino/rules:
+    get:
+      tags: [casino]
+      summary: "Правила казино (демо-деньги): RTP, лимиты, лимит проигрыша за 24 часа"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CasinoRules' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /casino/seed:
+    get:
+      tags: [casino]
+      summary: "Текущая пара сидов: хэш серверного сида виден до ставок"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CasinoSeed' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /casino/seed/rotate:
+    post:
+      tags: [casino]
+      summary: Заменить пару сидов; старый серверный сид раскрывается
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CasinoSeedRotate' }
+      responses:
+        '201':
+          description: Новая пара, старый сид раскрыт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CasinoSeedRotateResult' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /casino/bets:
+    get:
+      tags: [casino]
+      summary: Мои ставки
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CasinoBetList' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [casino]
+      summary: "Ставка в «кости»: выигрыш, если бросок меньше target"
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CasinoBetCreate' }
+      responses:
+        '201':
+          description: Ставка сыграна
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CasinoBet' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /casino/bets/{betId}/verify:
+    get:
+      tags: [casino]
+      summary: Пересчитать исход по раскрытым сидам
+      parameters:
+        - { name: betId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CasinoVerify' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /backoffice/clients:
     get:
       tags: [backoffice]
@@ -738,6 +1141,10 @@ components:
             - idempotency_key_required
             - idempotency_conflict
             - rate_limited
+            - daily_limit_exceeded
+            - recipient_not_trusted
+            - loan_not_approved
+            - casino_limit_exceeded
             - not_found
             - conflict
             - method_not_allowed
@@ -982,3 +1389,361 @@ components:
         from: { $ref: '#/components/schemas/Money' }
         to: { $ref: '#/components/schemas/Money' }
         via_kzt: { type: boolean, description: "true, если прямого курса нет и считали через KZT" }
+
+    IntegrityReport:
+      type: object
+      required: [ok, checked_at, checks]
+      properties:
+        ok: { type: boolean }
+        checked_at: { type: string, format: date-time }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [name, text, ok, diff_minor]
+            properties:
+              name: { type: string }
+              text: { type: string }
+              ok: { type: boolean }
+              diff_minor: { type: integer, format: int64 }
+    AuditList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, created_at, actor, action, object_type, object_id, details, correlation_id]
+            properties:
+              id: { type: string, format: uuid }
+              created_at: { type: string, format: date-time }
+              actor: { type: string }
+              action: { type: string }
+              object_type: { type: string }
+              object_id: { type: string }
+              details: { type: object, additionalProperties: true }
+              correlation_id: { type: string }
+    GoalCreate:
+      type: object
+      required: [title, target, target_date]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        target: { $ref: '#/components/schemas/Money' }
+        target_date: { type: string, format: date }
+    GoalMoveRequest:
+      type: object
+      required: [account_id, amount]
+      properties:
+        account_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+    Goal:
+      type: object
+      required: [id, title, target, saved, progress_percent, target_date, status, monthly_needed, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        target: { $ref: '#/components/schemas/Money' }
+        saved: { $ref: '#/components/schemas/Money' }
+        progress_percent: { type: integer }
+        target_date: { type: string, format: date }
+        status: { type: string, enum: [active, done, cancelled] }
+        monthly_needed: { $ref: '#/components/schemas/Money' }
+        created_at: { type: string, format: date-time }
+    GoalList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Goal' }
+    LoanTerms:
+      type: object
+      required: [amount_minor, term_months, income_minor]
+      properties:
+        amount_minor: { type: integer, format: int64, description: "10 000 .. 5 000 000 ₸ в тиынах" }
+        term_months: { type: integer, minimum: 1, maximum: 60 }
+        income_minor: { type: integer, format: int64, description: "Месячный доход, тиыны" }
+        obligations_minor: { type: integer, format: int64, default: 0, description: "Обязательные платежи в месяц, тиыны" }
+        age: { type: integer, default: 30 }
+        kind: { type: string, enum: [annuity, differentiated], default: annuity }
+    LoanCreate:
+      allOf:
+        - $ref: '#/components/schemas/LoanTerms'
+        - type: object
+          required: [account_id]
+          properties:
+            account_id: { type: string, format: uuid }
+    LoanReason:
+      type: object
+      required: [code, text]
+      properties:
+        code: { type: string }
+        text: { type: string }
+    LoanScheduleRow:
+      type: object
+      required: [number, due_date, principal, interest, payment, balance]
+      properties:
+        number: { type: integer }
+        due_date: { type: string, format: date }
+        principal: { $ref: '#/components/schemas/Money' }
+        interest: { $ref: '#/components/schemas/Money' }
+        payment: { $ref: '#/components/schemas/Money' }
+        balance: { $ref: '#/components/schemas/Money' }
+    LoanQuote:
+      type: object
+      required: [decision, decision_text, score, rules_version, reasons, rate_bps, term_months, kind, amount, first_payment, total_interest, total_to_pay, schedule]
+      properties:
+        decision: { type: string, enum: [approve, manual, reject] }
+        decision_text: { type: string }
+        score: { type: integer }
+        rules_version: { type: string }
+        reasons:
+          type: array
+          items: { $ref: '#/components/schemas/LoanReason' }
+        rate_bps: { type: integer }
+        term_months: { type: integer }
+        kind: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        first_payment: { $ref: '#/components/schemas/Money' }
+        total_interest: { $ref: '#/components/schemas/Money' }
+        total_to_pay: { $ref: '#/components/schemas/Money' }
+        schedule:
+          type: array
+          items: { $ref: '#/components/schemas/LoanScheduleRow' }
+    Loan:
+      type: object
+      required: [id, account_id, amount, rate_bps, term_months, issued_at, status, outstanding_principal, paid_count, payments_total]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        rate_bps: { type: integer }
+        term_months: { type: integer }
+        issued_at: { type: string, format: date-time }
+        status: { type: string, enum: [active, paid, overdue] }
+        outstanding_principal: { $ref: '#/components/schemas/Money' }
+        next_payment:
+          type: object
+          nullable: true
+          properties:
+            number: { type: integer }
+            due_date: { type: string, format: date }
+            amount: { $ref: '#/components/schemas/Money' }
+            status: { type: string, enum: [pending, overdue] }
+        paid_count: { type: integer }
+        payments_total: { type: integer }
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              number: { type: integer }
+              due_date: { type: string, format: date }
+              status: { type: string, enum: [pending, paid, overdue] }
+              principal: { $ref: '#/components/schemas/Money' }
+              interest: { $ref: '#/components/schemas/Money' }
+              payment: { $ref: '#/components/schemas/Money' }
+              paid_at: { type: string, format: date-time, nullable: true }
+    LoanList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Loan' }
+    TrustedRecipient:
+      type: object
+      required: [id, account_id, account_number, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        account_number: { type: string }
+        created_at: { type: string, format: date-time }
+    TrustedRecipientList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrustedRecipient' }
+    TrustedRecipientCreate:
+      type: object
+      required: [account_id]
+      properties:
+        account_id: { type: string, format: uuid }
+    SafeModeUpdate:
+      type: object
+      properties:
+        enabled: { type: boolean, default: true }
+        daily_limit: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true, description: "KZT, от 100 до 100 000 000 ₸; null = без лимита" }
+    SafeMode:
+      type: object
+      required: [enabled, daily_limit, spent_24h, remaining, trusted_recipients]
+      properties:
+        enabled: { type: boolean }
+        daily_limit: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+        spent_24h: { $ref: '#/components/schemas/Money' }
+        remaining: { allOf: [{ $ref: '#/components/schemas/Money' }], nullable: true }
+        trusted_recipients:
+          type: array
+          items: { $ref: '#/components/schemas/TrustedRecipient' }
+    FreezeAllResult:
+      type: object
+      required: [frozen_cards]
+      properties:
+        frozen_cards: { type: integer }
+    ChainBlock:
+      type: object
+      required: [height, block_hash, prev_hash, merkle_root, first_posting_id, last_posting_id, postings_count, sealed_at]
+      properties:
+        height: { type: integer, format: int64 }
+        block_hash: { type: string }
+        prev_hash: { type: string }
+        merkle_root: { type: string }
+        first_posting_id: { type: integer, format: int64 }
+        last_posting_id: { type: integer, format: int64 }
+        postings_count: { type: integer }
+        sealed_at: { type: string, format: date-time }
+    ChainInfo:
+      type: object
+      required: [height, head_hash, pending_postings, blocks, anchor_hint]
+      properties:
+        height: { type: integer, format: int64 }
+        head_hash: { type: string }
+        pending_postings: { type: integer }
+        blocks:
+          type: array
+          items: { $ref: '#/components/schemas/ChainBlock' }
+        anchor_hint: { type: string }
+    ChainVerify:
+      type: object
+      required: [ok, blocks_checked, first_bad_height, problems, head_hash, head_height]
+      properties:
+        ok: { type: boolean }
+        blocks_checked: { type: integer }
+        first_bad_height: { type: integer, format: int64, nullable: true }
+        problems:
+          type: array
+          items:
+            type: object
+            properties:
+              height: { type: integer, format: int64 }
+              problems: { type: array, items: { type: string } }
+        head_hash: { type: string }
+        head_height: { type: integer, format: int64 }
+    ChainSealResult:
+      type: object
+      required: [sealed]
+      properties:
+        sealed: { allOf: [{ $ref: '#/components/schemas/ChainBlock' }], nullable: true }
+    ChainProof:
+      type: object
+      required: [entry_id, block, postings, verified]
+      properties:
+        entry_id: { type: string, format: uuid }
+        block:
+          type: object
+          properties:
+            height: { type: integer, format: int64 }
+            block_hash: { type: string }
+            prev_hash: { type: string }
+            merkle_root: { type: string }
+            postings_count: { type: integer }
+            sealed_at: { type: string, format: date-time }
+        postings:
+          type: array
+          items:
+            type: object
+            properties:
+              posting_id: { type: integer, format: int64 }
+              leaf_hash: { type: string }
+              merkle_path:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    hash: { type: string }
+                    side: { type: string, enum: [left, right] }
+              verified: { type: boolean }
+        verified: { type: boolean }
+    CasinoRules:
+      type: object
+      required: [game, currency, rtp_percent, house_edge_percent, min_bet, max_bet, max_payout, daily_loss_limit, lost_last_24h, how_it_works, demo]
+      properties:
+        game: { type: string }
+        currency: { type: string }
+        rtp_percent: { type: integer }
+        house_edge_percent: { type: integer }
+        min_bet: { $ref: '#/components/schemas/Money' }
+        max_bet: { $ref: '#/components/schemas/Money' }
+        max_payout: { $ref: '#/components/schemas/Money' }
+        daily_loss_limit: { $ref: '#/components/schemas/Money' }
+        lost_last_24h: { $ref: '#/components/schemas/Money' }
+        how_it_works: { type: string }
+        demo: { type: string }
+    CasinoSeed:
+      type: object
+      required: [id, server_seed_hash, client_seed, nonce, active, server_seed, revealed_at]
+      properties:
+        id: { type: string, format: uuid }
+        server_seed_hash: { type: string, description: "sha256 серверного сида, виден до ставок" }
+        client_seed: { type: string }
+        nonce: { type: integer }
+        active: { type: boolean }
+        server_seed: { type: string, nullable: true, description: "null, пока пара активна" }
+        revealed_at: { type: string, format: date-time, nullable: true }
+    CasinoSeedRotate:
+      type: object
+      properties:
+        client_seed: { type: string, minLength: 1, maxLength: 64 }
+    CasinoSeedRotateResult:
+      type: object
+      required: [active, revealed]
+      properties:
+        active: { $ref: '#/components/schemas/CasinoSeed' }
+        revealed: { allOf: [{ $ref: '#/components/schemas/CasinoSeed' }], nullable: true }
+    CasinoBetCreate:
+      type: object
+      required: [account_id, amount, target]
+      properties:
+        account_id: { type: string, format: uuid }
+        amount: { $ref: '#/components/schemas/Money' }
+        target: { type: integer, minimum: 2, maximum: 98, description: "Выигрыш, если бросок меньше target (шанс target%)" }
+        game: { type: string, enum: [dice], default: dice }
+    CasinoBet:
+      type: object
+      required: [id, game, amount, target, roll, roll_hundredths, win, payout, net, nonce, seed_hash, client_seed, server_seed, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        game: { type: string }
+        amount: { $ref: '#/components/schemas/Money' }
+        target: { type: integer }
+        roll: { type: number, description: "0.00 .. 99.99" }
+        roll_hundredths: { type: integer }
+        win: { type: boolean }
+        payout: { $ref: '#/components/schemas/Money' }
+        net: { $ref: '#/components/schemas/Money' }
+        nonce: { type: integer }
+        seed_hash: { type: string }
+        client_seed: { type: string }
+        server_seed: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+    CasinoBetList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CasinoBet' }
+    CasinoVerify:
+      type: object
+      required: [verifiable]
+      properties:
+        verifiable: { type: boolean }
+        reason: { type: string }
+        hash_matches: { type: boolean }
+        recomputed_roll: { type: number }
+        roll: { type: number }
+        roll_matches: { type: boolean }
+        win_matches: { type: boolean }

@@ -32,7 +32,7 @@ def test_report_has_all_checks(app):
     assert set(_report(app)) == {
         "ledger_zero_sum_per_currency", "account_balance_equals_postings", "hold_not_above_balance",
         "deposits_account_equals_active_deposits", "loans_account_equals_outstanding_principal",
-        "savings_account_equals_active_goals",
+        "savings_account_equals_active_goals", "casino_account_equals_bets",
     }
 
 

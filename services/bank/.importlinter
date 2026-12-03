@@ -8,11 +8,16 @@ name = lending использует core только через публичн�
 type = forbidden
 source_modules =
     apps.lending
+    apps.savings
+    apps.casino
+    apps.chain
 forbidden_modules =
     apps.core
 allow_indirect_imports = True
 ignore_imports =
     apps.lending.** -> apps.core.services.public
+    apps.savings.** -> apps.core.services.public
+    apps.casino.** -> apps.core.services.public
 
 [importlinter:contract:fraud-fx-isolated]
 name = fraud и fx не знают про core и lending
@@ -23,4 +28,5 @@ source_modules =
 forbidden_modules =
     apps.core
     apps.lending
+    apps.savings
 allow_indirect_imports = True

@@ -10,6 +10,9 @@ from django.db.models import F, Q
 
 SYSTEM_OWNER = uuid.UUID(int=0)  # владелец служебных счетов (касса банка)
 DEPOSITS_OWNER = uuid.UUID(int=1)  # владелец служебного счёта «Депозиты» (по нему сверка)
+LOANS_OWNER = uuid.UUID(int=2)  # служебный счёт «Кредиты»: баланс = непогашенный основной долг
+SAVINGS_OWNER = uuid.UUID(int=3)  # служебный счёт «Копилки»: баланс = накопленное по активным целям
+CASINO_OWNER = uuid.UUID(int=4)  # счёт казино (банкролл), служебный
 
 
 class AccountStatus(models.TextChoices):

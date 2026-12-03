@@ -52,6 +52,7 @@ class SafeModeSettings(models.Model):
 
     client_id = models.UUIDField(primary_key=True)
     daily_limit_minor = models.BigIntegerField(null=True, blank=True)
+    enabled = models.BooleanField(default=True)
     updated_at = models.DateTimeField()  # банковское время
 
     class Meta:

@@ -87,3 +87,24 @@ def deposits_account_id(currency: str) -> UUID:
 
     with transaction.atomic():
         return ledger.deposits_account(currency).id
+
+
+def service_account_id(kind: str, currency: str) -> UUID:
+    """Служебный счёт по назначению: 'loans' | 'savings' | 'casino' (создаётся при первом использовании)."""
+    from django.db import transaction
+
+    owner, prefix = ledger.SERVICE_OWNERS[kind]
+    with transaction.atomic():
+        return ledger.service_account(owner, currency, prefix).id
+
+
+def account_number(account_id: UUID) -> str | None:
+    """Публичный номер счёта по id (для списков доверенных получателей) или None."""
+    return Account.objects.filter(id=account_id, kind=AccountKind.CUSTOMER).values_list("number", flat=True).first()
+
+
+def spent_last_24h(actor_id: UUID) -> int:
+    """Сколько клиент отправил другим за 24 часа (KZT), для безопасного режима."""
+    from . import safemode
+
+    return safemode.spent_last_24h(actor_id)

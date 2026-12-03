@@ -13,7 +13,10 @@ from py_common.money import CURRENCY_EXPONENT
 from py_common.problem import ProblemError
 
 from ..models import (
+    CASINO_OWNER,
     DEPOSITS_OWNER,
+    LOANS_OWNER,
+    SAVINGS_OWNER,
     SYSTEM_OWNER,
     Account,
     AccountKind,
@@ -101,6 +104,22 @@ def deposits_account(currency: str) -> Account:
         return Account.objects.select_for_update().get(**where)
 
 
+def service_account(owner: UUID, currency: str, prefix: str) -> Account:
+    """Служебный счёт (Кредиты, Копилки, Казино...) по владельцу и валюте. Создаётся при первом использовании."""
+    where = dict(owner_id=owner, kind=AccountKind.SYSTEM, currency=currency)
+    acc = Account.objects.select_for_update().filter(**where).first()
+    if acc:
+        return acc
+    try:
+        with transaction.atomic():
+            return Account.objects.create(**where, number=f"{prefix}-{currency}")
+    except IntegrityError:
+        return Account.objects.select_for_update().get(**where)
+
+
+SERVICE_OWNERS = {"loans": (LOANS_OWNER, "LOANS"), "savings": (SAVINGS_OWNER, "SAVINGS"), "casino": (CASINO_OWNER, "CASINO")}
+
+
 def _map_db_error(exc: DatabaseError) -> ProblemError:
     """Ошибки триггеров ledger -> понятные бизнес-коды. Остальное пробрасываем как есть (будет 500)."""
     cause = exc.__cause__
@@ -115,6 +134,10 @@ def _map_db_error(exc: DatabaseError) -> ProblemError:
 
 def post_entry(*, kind, description, postings, created_by=None):
     """postings: список (Account, amount_minor со знаком). Проводит запись. Только внутри atomic."""
+    from django.db import connection
+
+    with connection.cursor() as cur:  # shared: запечатывание блока (chain.seal) ждёт завершения проводок
+        cur.execute("SELECT pg_advisory_xact_lock_shared(8731001)")
     entry = JournalEntry.objects.create(
         kind=kind, description=description[:255], created_by=created_by, correlation_id=get_correlation_id() or ""
     )

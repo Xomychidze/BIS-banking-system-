@@ -16,5 +16,8 @@ urlpatterns = [
     path("api/v1/", include("apps.core.urls")),
     path("api/v1/", include("apps.common.urls")),
     path("api/v1/", include("apps.lending.urls")),
+    path("api/v1/", include("apps.savings.urls")),
+    path("api/v1/", include("apps.chain.urls")),
+    path("api/v1/", include("apps.casino.urls")),
     re_path(r"^.*$", not_found_view),  # всегда последним
 ]
