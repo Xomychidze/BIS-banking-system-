@@ -11,7 +11,7 @@ from py_common.audit import write_audit
 from py_common.money import Money
 from py_common.problem import ProblemError
 
-from . import fair
+from . import fair, slots
 from .models import CasinoBet, CasinoSeed
 
 CURRENCY = "KZT"
@@ -74,14 +74,18 @@ def loss_limit(user_id: UUID) -> int:
     return DAILY_LOSS_LIMIT
 
 
-def place_bet(*, user_id: UUID, account_id: UUID, amount_minor, target, game="dice") -> CasinoBet:
-    if game != "dice":
-        raise _err("game", "пока доступна игра dice")
+def place_bet(*, user_id: UUID, account_id: UUID, amount_minor, target=None, game="dice") -> CasinoBet:
+    if game not in ("dice", "slots"):
+        raise _err("game", "доступны игры dice и slots")
     if isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or not MIN_BET <= amount_minor <= MAX_BET:
         raise _err("amount.amount_minor", "ставка от 100 до 100 000 ₸")
-    if isinstance(target, bool) or not isinstance(target, int) or not 2 <= target <= 98:
-        raise _err("target", "целое число от 2 до 98 (шанс выигрыша в процентах)")
-    win_payout = fair.payout(amount_minor, target)
+    if game == "slots":
+        target = 0  # в слоте шанс не выбирается
+        win_payout = amount_minor * slots.MAX_MULTIPLIER  # худший случай: джекпот
+    else:
+        if isinstance(target, bool) or not isinstance(target, int) or not 2 <= target <= 98:
+            raise _err("target", "целое число от 2 до 98 (шанс выигрыша в процентах)")
+        win_payout = fair.payout(amount_minor, target)
     if win_payout > MAX_PAYOUT:
         raise ProblemError("limit_exceeded", "Слишком большой возможный выигрыш", 422,
                            detail="Уменьшите ставку или выберите больший шанс")
@@ -98,13 +102,18 @@ def place_bet(*, user_id: UUID, account_id: UUID, amount_minor, target, game="di
                                detail=f"Ответственная игра: не больше {limit / 100:.0f} ₸ проигрыша за 24 часа")
         nonce = seed.nonce
         value = fair.roll(seed.server_seed, seed.client_seed, nonce)
-        win = fair.is_win(value, target)
-        payout = win_payout if win else 0
+        if game == "slots":
+            payout = slots.payout(amount_minor, value)
+            win = payout > amount_minor  # выигрыш только если больше ставки; ×1 это возврат
+        else:
+            win = fair.is_win(value, target)
+            payout = win_payout if win else 0
         net = payout - amount_minor
         house = public.service_account_id("casino", CURRENCY)
         entry = public.post_entry(
             [public.Posting(account_id, Money(net, CURRENCY)), public.Posting(house, Money(-net, CURRENCY))],
-            f"Казино: кости, шанс {target}%, {'выигрыш' if win else 'проигрыш'}", f"casino-{seed.id}-{nonce}",
+            (f"Казино: слот, {'выигрыш' if win else 'проигрыш'}" if game == "slots"
+             else f"Казино: кости, шанс {target}%, {'выигрыш' if win else 'проигрыш'}"), f"casino-{seed.id}-{nonce}",
         )
         seed.nonce = nonce + 1
         seed.save(update_fields=["nonce"])
@@ -112,5 +121,5 @@ def place_bet(*, user_id: UUID, account_id: UUID, amount_minor, target, game="di
                                        amount_minor=amount_minor, target=target, roll=value, win=win,
                                        payout_minor=payout, net_minor=net, entry_id=entry.id)
         write_audit(str(user_id), "casino.bet", ("casino_bet", str(bet.id)),
-                    {"amount_minor": amount_minor, "target": target, "win": win, "net_minor": net})
+                    {"game": game, "amount_minor": amount_minor, "target": target, "win": win, "net_minor": net})
     return bet

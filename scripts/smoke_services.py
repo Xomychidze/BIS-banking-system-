@@ -223,6 +223,25 @@ b1 = bal()
 s, x1 = call(C + "/bets", "POST", {"account_id": a, "amount": money(1_000_00), "target": 50}, alice, k)
 s, x2 = call(C + "/bets", "POST", {"account_id": a, "amount": money(1_000_00), "target": 50}, alice, k)
 check("идемпотентность: повтор не делает вторую ставку", x1["id"] == x2["id"] and bal() == b1 + x1["net"]["amount_minor"], (x1, x2))
+print("== слот")
+check("правила: слот RTP 97, есть таблица выплат", rules.get("slots", {}).get("rtp_percent") == 97 and len(rules["slots"]["paytable"]) >= 5, rules)
+b2 = bal()
+s, sl = call(C + "/bets", "POST", {"account_id": a, "game": "slots", "amount": money(500_00)}, alice, key())
+check("слот: 201, три барабана, баланс изменился ровно на net", s == 201 and len(sl["reels"]) == 3 and bal() == b2 + sl["net"]["amount_minor"], (s, sl))
+check("слот: выплата = ставка * множитель", sl["payout"]["amount_minor"] == int(50000 * sl["multiplier"]), sl)
+slot_bets = [sl]
+for _ in range(10):
+    s, x = call(C + "/bets", "POST", {"account_id": a, "game": "slots", "amount": money(200_00)}, alice, key())
+    if s == 201:
+        slot_bets.append(x)
+check("слот: серия ставок прошла", len(slot_bets) == 11, (len(slot_bets), x))
+s, r = call(C + "/bets", "POST", {"account_id": a, "game": "slots", "amount": money(100_000_00)}, alice, key())
+check("слот: ставка выше максимума при джекпоте x50: 422", s == 422, (s, r))
+s, r = call(C + "/bets", "POST", {"account_id": a, "game": "roulette", "amount": money(500_00)}, alice, key())
+check("неизвестная игра: 422", s == 422, (s, r))
+s, rot2 = call(C + "/seed/rotate", "POST", {}, alice)
+vs = [call(C + f"/bets/{x['id']}/verify", token=alice)[1] for x in slot_bets]
+check("слот: все ставки пересчитываются по раскрытому сиду", s == 201 and all(v.get("roll_matches") and v.get("win_matches") and v.get("hash_matches") for v in vs), vs[:2])
 for _ in range(25):
     s, r = call(C + "/bets", "POST", {"account_id": a, "amount": money(100_000_00), "target": 98}, alice, key())
     if s == 422 and r.get("code") == "casino_limit_exceeded":

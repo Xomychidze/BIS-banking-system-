@@ -36,3 +36,32 @@ def test_payout_gives_99_percent_rtp():
         expected_return = p * target / 100  # шанс target%
         assert 0.985 * 1_000_000 <= expected_return <= 0.9901 * 1_000_000
     assert fair.payout(10_000, 98) > 10_000  # даже при шансе 98% выигрыш больше ставки
+
+
+# ---- слот «3 в ряд» ----
+from apps.casino import slots  # noqa: E402
+
+
+def test_slots_rtp_is_97_percent_exactly():
+    total = sum(slots.payout(10_000, r) for r in range(10_000))
+    assert total / (10_000 * 10_000) == 0.97
+
+
+def test_slots_reels_match_outcome_for_every_roll():
+    for r in range(10_000):
+        mult, name = slots.outcome(r)
+        a, b, c = slots.reels(r)
+        assert all(0 <= x < 5 for x in (a, b, c))
+        if name.startswith("three_"):
+            assert a == b == c
+        elif name == "two_cherry":
+            assert sorted([a, b, c]).count(0) == 2
+        elif name == "pair":
+            assert len({a, b, c}) == 2 and [a, b, c].count(0) <= 1 or len({a, b, c}) == 2
+            assert not (a == b == c)
+        else:
+            assert mult == 0 and len({a, b, c}) == 3  # проигрыш: все барабаны разные
+
+
+def test_slots_max_multiplier_is_jackpot():
+    assert max(slots.outcome(r)[0] for r in range(10_000)) == slots.MAX_MULTIPLIER * 100
