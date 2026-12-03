@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { DatePipe } from '@angular/common';
 import { ApiService } from '../../../core/api/api.service';
+import { StaffCounters } from '../../../core/staff-counters.service';
 import { errorMessage } from '../../../core/api/errors';
 import { StatusChip } from '../../../shared/status-chip/status-chip';
 import { KycDecision, KycReviewDialog } from '../kyc-review-dialog/kyc-review-dialog';
@@ -17,6 +18,7 @@ import { KycApplication, KycStatus } from '../kyc.model';
 export class KycQueue implements OnInit {
   private dialog = inject(MatDialog);
   private api = inject(ApiService);
+  private counters = inject(StaffCounters);
 
   items = signal<KycApplication[]>([]);
   loading = signal(true);
@@ -60,7 +62,7 @@ export class KycQueue implements OnInit {
       .subscribe(res => {
         if (!res) return;
         this.api.kycDecide(app.id, res.decision, res.reason).subscribe({
-          next: () => this.load(),
+          next: () => { this.load(); this.counters.refresh(); },
           error: e => {
             this.error.set(errorMessage(e));
             this.load();

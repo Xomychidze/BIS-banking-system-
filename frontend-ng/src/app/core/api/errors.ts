@@ -7,6 +7,7 @@ const MESSAGES: Record<Problem['code'], string> = {
   conflict: 'Действие уже выполнено или недоступно',
   method_not_allowed: 'Действие недоступно',
   account_frozen: 'Счёт заморожен, операции приостановлены',
+  account_not_empty: 'Счёт не пустой: сначала нужно вывести остаток и закрыть вклады',
   card_not_found: 'Карта не найдена',
   limit_exceeded: 'Превышен лимит',
   service_unavailable: 'Сервис временно недоступен, попробуйте позже',

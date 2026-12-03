@@ -1,4 +1,6 @@
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +19,8 @@ type Client = paths['/backoffice/clients']['get']['responses'][200]['content']['
 })
 export class Clients implements OnInit {
   private api = inject(ApiService);
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
 
   items = signal<Client[]>([]);
   loading = signal(false);
@@ -24,7 +28,11 @@ export class Clients implements OnInit {
   q = '';
 
   ngOnInit() {
-    this.load();
+    // ?q= приходит из поиска в шапке; новый поиск на этой же странице тоже перезапускает загрузку
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
+      this.q = p.get('q') ?? '';
+      this.load();
+    });
   }
 
   load() {

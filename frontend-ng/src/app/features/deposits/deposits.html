@@ -1,93 +1,176 @@
 <header class="p-hero">
   <div>
-    <h1>Депозиты</h1>
-    <p>Деньги работают на вас. Вклады застрахованы Казахстанским фондом гарантирования депозитов.</p>
+    <h1>Вклады</h1>
+    <p>Ставка зависит от срока. Проценты начисляются каждый день по банковскому времени и выплачиваются при закрытии в срок.</p>
     <div class="p-hero-stats">
-      <div><small>Ставка до</small><b>16,2%</b></div>
-      <div><small>Сумма от</small><b>50 000 ₸</b></div>
-      <div><small>Гарантия КФГД</small><b>до 20 млн ₸</b></div>
+      @for (t of tiers; track t.upto) {
+        <div><small>{{ t.from }}–{{ t.upto }} дн.</small><b>{{ t.pct }}%</b></div>
+      }
+      @if (bankNow(); as now) {
+        <div><small>Банковская дата</small><b>{{ now | date: 'dd.MM.yyyy' }}</b></div>
+      }
     </div>
   </div>
   <span class="p-hero-icon"><span class="material-symbols-outlined">savings</span></span>
 </header>
 
-<div class="p-section"><h2>Выберите вклад</h2></div>
-<div class="prods">
-  @for (p of products; track p.id) {
-    <button type="button" class="p-tile" [style.--c]="p.color" [class.on]="productId() === p.id" (click)="choose(p)">
-      <div class="t-top">
-        <span class="p-ico"><span class="material-symbols-outlined">{{ p.icon }}</span></span>
-        <span class="rate">{{ pct(p.rate) }}</span>
-      </div>
-      <b>{{ p.title }}</b>
-      <p>{{ p.text }}</p>
-      <div class="feats">
-        <span [class.yes]="p.topup"><span class="material-symbols-outlined">{{ p.topup ? 'check' : 'close' }}</span>Пополнение</span>
-        <span [class.yes]="p.withdraw"><span class="material-symbols-outlined">{{ p.withdraw ? 'check' : 'close' }}</span>Снятие</span>
-      </div>
-    </button>
-  }
+@if (error()) {
+  <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() }}
+    <button class="p-btn-ghost retry" (click)="load()">Повторить</button></p>
+}
+
+<div class="p-section">
+  <h2>Мои вклады</h2>
+  <button class="p-btn-ghost" (click)="load()" [disabled]="loading()"><span class="material-symbols-outlined">refresh</span>Обновить</button>
 </div>
 
-<div class="p-section"><h2>Калькулятор дохода</h2><small>{{ product().title }}, {{ pct(product().rate) }} годовых</small></div>
-<div class="p-cols">
-  <section class="p-panel">
-    <div class="p-range">
-      <div class="top"><span>Сумма вклада</span><b>{{ tenge(amount()) }}</b></div>
-      <input type="range" [min]="MIN" [max]="MAX" step="50000" [value]="amount()" [style.--pct]="amountPct()"
-             (input)="setAmount($event)" aria-label="Сумма вклада" />
-      <div class="ends"><span>{{ tenge(MIN) }}</span><span>{{ tenge(MAX) }}</span></div>
+@if (loading() && deposits().length === 0) {
+  <div class="deps"><div class="dep sk"></div><div class="dep sk"></div></div>
+} @else if (active().length === 0) {
+  <div class="p-empty">
+    <span class="material-symbols-outlined">savings</span>
+    <b>Активных вкладов нет</b>
+    <p>Выберите счёт, сумму и срок ниже. Деньги спишутся со счёта, а проценты начнут копиться с сегодняшнего дня.</p>
+  </div>
+} @else {
+  @if (totalActive().length) {
+    <div class="totals">
+      @for (t of totalActive(); track t.currency) {
+        <span>На вкладах <b>{{ money(t.body, t.currency) }}</b>, накоплено <b class="acc">+{{ money(t.interest, t.currency) }}</b></span>
+      }
     </div>
+  }
+  <div class="deps">
+    @for (d of active(); track d.id) {
+      <article class="dep">
+        <div class="d-top">
+          <div>
+            <small>Вклад со счёта {{ accountTail(d.account_id) }}</small>
+            <b class="d-amount">{{ money(d.amount.amount_minor, d.amount.currency) }}</b>
+          </div>
+          <span class="p-badge">{{ pct(d.rate_bps) }} годовых</span>
+        </div>
 
-    <div class="p-field">
-      <span>Срок</span>
-      <div class="p-seg">
-        @for (t of product().terms; track t) {
-          <button type="button" [class.on]="term() === t" (click)="term.set(t)">{{ t }} мес.</button>
+        <div class="d-prog" role="progressbar" [attr.aria-valuenow]="d.days_elapsed" aria-valuemin="0" [attr.aria-valuemax]="d.term_days"
+             [attr.aria-label]="'Прошло ' + d.days_elapsed + ' из ' + d.term_days + ' дней'">
+          <span [style.width.%]="progress(d)"></span>
+        </div>
+        <div class="d-row">
+          <span>{{ d.days_elapsed }} из {{ d.term_days }} {{ daysWord(d.term_days) }}</span>
+          <span>до {{ d.matures_at | date: 'dd.MM.yyyy' }}</span>
+        </div>
+
+        <ul class="p-kv">
+          <li><span>Накоплено процентов</span><b class="acc">+{{ money(d.accrued_interest.amount_minor, d.accrued_interest.currency) }}</b></li>
+          <li><span>За весь срок</span><b>+{{ money(d.expected_interest.amount_minor, d.expected_interest.currency) }}</b></li>
+        </ul>
+
+        @if (confirmId() === d.id) {
+          <div class="confirm" role="alertdialog" aria-label="Подтверждение закрытия">
+            @if (d.matured) {
+              <p>На счёт вернётся <b>{{ money(d.amount.amount_minor + d.expected_interest.amount_minor, d.amount.currency) }}</b>: вклад и проценты за весь срок.</p>
+            } @else {
+              <p class="warn"><span class="material-symbols-outlined">warning</span>
+                Срок ещё не вышел. Вернётся только сумма вклада {{ money(d.amount.amount_minor, d.amount.currency) }}, проценты сгорят.</p>
+            }
+            <div class="btns">
+              <button class="p-btn-ghost" (click)="confirmId.set(null)" [disabled]="closing() === d.id">Отмена</button>
+              <button class="p-btn sm" (click)="close(d)" [disabled]="closing() === d.id">
+                @if (closing() === d.id) { <span class="p-spin"></span> } Закрыть вклад
+              </button>
+            </div>
+          </div>
+        } @else {
+          <button class="p-btn-ghost" [class.danger]="!d.matured" (click)="confirmId.set(d.id)">
+            <span class="material-symbols-outlined">{{ d.matured ? 'check_circle' : 'lock_open' }}</span>
+            {{ d.matured ? 'Срок вышел — забрать с процентами' : 'Закрыть досрочно' }}
+          </button>
+        }
+      </article>
+    }
+  </div>
+}
+
+<div class="p-section"><h2>Открыть вклад</h2><small>Не больше {{ MAX_ACTIVE }} активных вкладов</small></div>
+
+@if (!loading() && openAccounts().length === 0 && !error()) {
+  <div class="p-empty">
+    <span class="material-symbols-outlined">account_balance_wallet</span>
+    <b>Нет активного счёта</b>
+    <p>Вклад открывается со счёта. Откройте и пополните счёт на главной, затем возвращайтесь.</p>
+    <a class="p-btn sm" routerLink="/">На главную</a>
+  </div>
+} @else {
+  <div class="p-cols">
+    <section class="p-panel">
+      <label class="p-field">
+        <span>Со счёта</span>
+        <select class="p-select" [value]="accountId()" (change)="accountId.set($any($event.target).value)" [disabled]="loading()">
+          @for (a of openAccounts(); track a.id) {
+            <option [value]="a.id" [selected]="a.id === accountId()">{{ a.currency }} {{ accountTail(a.id) }} · {{ money(a.balance.amount_minor, a.currency) }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="p-field">
+        <span>Сумма</span>
+        <div class="p-amount">
+          <input inputmode="decimal" autocomplete="off" [value]="amountText()" (input)="amountText.set($any($event.target).value)"
+                 aria-describedby="dep-hint" />
+          <span>{{ account() ? SYM[account()!.currency] : '' }}</span>
+        </div>
+      </label>
+
+      <div class="p-range">
+        <div class="top"><span>Срок</span><b>{{ term() }} {{ daysWord(term()) }}</b></div>
+        <input type="range" [min]="MIN_TERM" [max]="MAX_TERM" step="1" [value]="term()" [style.--pct]="termPct()"
+               (input)="setTerm($event)" aria-label="Срок вклада в днях" />
+        <div class="ends"><span>{{ MIN_TERM }} дн.</span><span>{{ MAX_TERM }} дн.</span></div>
+      </div>
+      <div class="p-chips tiers">
+        @for (t of tiers; track t.upto) {
+          <button type="button" [class.on]="term() >= t.from && term() <= t.upto" (click)="term.set(t.upto)">
+            {{ t.from }}–{{ t.upto }} дн. <b>{{ t.pct }}%</b>
+          </button>
         }
       </div>
-    </div>
+    </section>
 
-    @if (product().topup) {
-      <div class="p-range">
-        <div class="top"><span>Пополнять каждый месяц</span><b>{{ tenge(monthlyTopup()) }}</b></div>
-        <input type="range" min="0" max="500000" step="10000" [value]="monthlyTopup()"
-               [style.--pct]="(monthlyTopup() / 5000) + '%'" (input)="setTopup($event)" aria-label="Ежемесячное пополнение" />
-        <div class="ends"><span>0 ₸</span><span>500 000 ₸</span></div>
+    <aside class="side">
+      <div class="p-sum">
+        <small>Ставка на {{ term() }} {{ daysWord(term()) }}</small>
+        <span class="big">{{ pct(rateBps()) }}</span>
+        <ul class="p-kv light">
+          <li><span>Доход за срок</span><b class="accent">+{{ account() ? money(expected(), account()!.currency) : '—' }}</b></li>
+          <li><span>Вернётся в срок</span><b>{{ account() && amountMinor() ? money(amountMinor()! + expected(), account()!.currency) : '—' }}</b></li>
+        </ul>
+      </div>
+      @if (formError()) {
+        <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ formError() }}</p>
+      } @else if (invalid(); as why) {
+        <p class="p-hint warn" id="dep-hint"><span class="material-symbols-outlined">info</span>{{ why }}</p>
+      }
+      <button class="p-btn block" (click)="open()" [disabled]="!!invalid() || opening()">
+        @if (opening()) { <span class="p-spin"></span> } @else { <span class="material-symbols-outlined">add_circle</span> }
+        Открыть вклад
+      </button>
+    </aside>
+  </div>
+}
+
+@if (closed().length) {
+  <div class="p-section"><h2>Закрытые</h2></div>
+  <div class="closed">
+    @for (d of closed(); track d.id) {
+      <div class="c-row">
+        <span>{{ money(d.amount.amount_minor, d.amount.currency) }} · {{ pct(d.rate_bps) }} · {{ d.term_days }} дн.</span>
+        <span class="p-muted">закрыт {{ d.closed_at | date: 'dd.MM.yyyy' }}</span>
+        <b>выплачено {{ money(d.payout?.amount_minor ?? d.amount.amount_minor, d.amount.currency) }}</b>
       </div>
     }
-
-    <label class="p-switch">
-      <input type="checkbox" [checked]="capitalize()" (change)="capitalize.set(!capitalize())" />
-      <span class="knob"></span>
-      <span class="sw-text"><b>Капитализация</b><small>Проценты каждый месяц добавляются к вкладу и тоже приносят доход</small></span>
-    </label>
-  </section>
-
-  <aside class="side">
-    <div class="p-sum">
-      <small>Через {{ term() }} мес. у вас будет</small>
-      <span class="big">{{ tenge(result().final) }}</span>
-      <svg class="chart" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="dep-g" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#7df0a5" stop-opacity=".45" />
-            <stop offset="1" stop-color="#7df0a5" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <polygon [attr.points]="chart().area" fill="url(#dep-g)" />
-        <polyline [attr.points]="chart().line" fill="none" stroke="#7df0a5" stroke-width="2.5" vector-effect="non-scaling-stroke" />
-      </svg>
-      <ul class="p-kv light">
-        <li><span>Доход</span><b class="accent">+{{ tenge(result().interest) }}</b></li>
-        <li><span>Вы вложите</span><b>{{ tenge(result().invested) }}</b></li>
-        <li><span>Эффективная ставка</span><b>{{ pct(effective()) }}</b></li>
-      </ul>
-    </div>
-    <button class="p-btn block" (click)="open()"><span class="material-symbols-outlined">add_circle</span>Открыть вклад</button>
-  </aside>
-</div>
+  </div>
+}
 
 @if (toast.text(); as t) {
-  <div class="p-toast"><span class="material-symbols-outlined">info</span>{{ t }}</div>
+  <div class="p-toast" role="status"><span class="material-symbols-outlined">check_circle</span>{{ t }}</div>
 }

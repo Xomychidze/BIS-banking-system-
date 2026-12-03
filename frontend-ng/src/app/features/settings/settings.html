@@ -52,16 +52,6 @@
       <div class="p-panel-head"><span class="p-ico" style="--c:#fbbf24"><span class="material-symbols-outlined">shield_lock</span></span><h3>Безопасность</h3></div>
       <ul class="rows">
         <li>
-          <span class="material-symbols-outlined">password</span>
-          <div><b>Пароль</b><small>Рекомендуем менять раз в полгода</small></div>
-          <button class="p-btn-ghost" (click)="soon('Смена пароля')">Изменить</button>
-        </li>
-        <li>
-          <span class="material-symbols-outlined">phonelink_lock</span>
-          <div><b>Двухфакторная защита</b><small>Код из SMS при входе</small></div>
-          <button class="p-btn-ghost" (click)="soon('Двухфакторная защита')">Включить</button>
-        </li>
-        <li>
           <span class="material-symbols-outlined">verified_user</span>
           <div><b>Верификация</b><small>{{ kyc().text }}</small></div>
           <a class="p-btn-ghost" routerLink="/kyc">Открыть</a>
@@ -72,7 +62,3 @@
     <button class="p-btn-ghost danger out" (click)="logout()"><span class="material-symbols-outlined">logout</span>Выйти из аккаунта</button>
   </div>
 </div>
-
-@if (toast.text(); as t) {
-  <div class="p-toast"><span class="material-symbols-outlined">info</span>{{ t }}</div>
-}

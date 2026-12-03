@@ -45,6 +45,34 @@ paths:
         '403':
           description: Доступ запрещён
 
+  /backoffice/accounts/{accountId}/close:
+    post:
+      tags: [backoffice]
+      summary: Закрыть счёт клиента (оператор, админ)
+      description: >
+        Счёт не удаляется: строки accounts и проводки в БД удалять нельзя (история и выписка остаются).
+        Статус становится closed, клиент больше не видит счёт, карты счёта закрываются.
+        Закрыть можно только пустой счёт: баланс и резерв 0, нет активных вкладов. Иначе 409 account_not_empty.
+      parameters:
+        - { name: accountId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 255, description: "Причина (попадает в аудит)" }
+      responses:
+        '200':
+          description: Счёт закрыт
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /demo/clock:
     get:
       tags: [demo]
@@ -714,6 +742,7 @@ components:
             - conflict
             - method_not_allowed
             - account_frozen
+            - account_not_empty
             - card_not_found
             - limit_exceeded
             - service_unavailable

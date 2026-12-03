@@ -1,12 +1,13 @@
 @if (auth.isAuthenticated()) {
   <div class="app">
     <aside class="sidebar">
-      <a routerLink="/" class="brand">
+      <a [routerLink]="home()" class="brand">
         <img src="/images/logo.png" class="brand-img" alt="" />
         <span>NurBank</span>
+        @if (staff()) { <span class="staff-tag">Бэк-офис</span> }
       </a>
 
-      <nav>
+      <nav aria-label="Основное меню">
         @for (l of links(); track l.to) {
           <a
             [routerLink]="l.to"
@@ -15,32 +16,49 @@
             class="nav-link"
           >
             <span class="material-symbols-outlined">{{ l.icon }}</span>{{ l.label }}
+            @if (l.badge) { <span class="badge" [attr.aria-label]="l.badge + ' ждут решения'">{{ l.badge }}</span> }
           </a>
         }
       </nav>
 
-      <a routerLink="/services" class="promo">
-        <span>Больше возможностей с NurBank</span>
-        <span class="material-symbols-outlined">arrow_forward</span>
-      </a>
+      @if (staff()) {
+        <a routerLink="/backoffice/clock" class="promo bank-date">
+          <span><small>Банковская дата</small><b>{{ bankNow() ? (bankNow() | date: 'dd.MM.yyyy') : '—' }}</b></span>
+          <span class="material-symbols-outlined">schedule</span>
+        </a>
+      } @else {
+        <a routerLink="/services" class="promo">
+          <span>Больше возможностей с NurBank</span>
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
+      }
     </aside>
 
     <div class="content">
       <header class="topbar">
-        <label class="search">
-          <span class="material-symbols-outlined">search</span>
-          <input placeholder="Поиск по продуктам и услугам…" />
-        </label>
+        @if (staff()) {
+          <form class="search" role="search" (submit)="findClient($event)">
+            <span class="material-symbols-outlined">person_search</span>
+            <input name="q" type="search" placeholder="Найти клиента по email…" aria-label="Найти клиента по email" />
+          </form>
+        } @else {
+          <label class="search">
+            <span class="material-symbols-outlined">search</span>
+            <input placeholder="Поиск по продуктам и услугам…" />
+          </label>
 
-        <button class="bell" aria-label="Уведомления">
-          <span class="material-symbols-outlined">notifications</span>
-          <i class="dot"></i>
-        </button>
+          <button class="bell" aria-label="Уведомления">
+            <span class="material-symbols-outlined">notifications</span>
+            <i class="dot"></i>
+          </button>
+        }
 
         <div class="user-wrap">
           <button class="user" (click)="menuOpen.set(!menuOpen())" aria-label="Меню пользователя">
             <span class="avatar">{{ initials() }}</span>
-            <span class="uname">{{ shortName() }}</span>
+            <span class="uname">{{ shortName() }}
+              @if (staff()) { <small class="role">{{ roleLabel() }}</small> }
+            </span>
             <span class="material-symbols-outlined chevron">expand_more</span>
           </button>
 
@@ -59,6 +77,16 @@
           }
         </div>
       </header>
+
+      <!-- на телефоне боковое меню скрыто: те же ссылки лентой под шапкой -->
+      <nav class="mobile-nav" aria-label="Меню">
+        @for (l of links(); track l.to) {
+          <a [routerLink]="l.to" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: l.exact }">
+            <span class="material-symbols-outlined">{{ l.icon }}</span>{{ l.label }}
+            @if (l.badge) { <span class="badge">{{ l.badge }}</span> }
+          </a>
+        }
+      </nav>
 
       <main><router-outlet /></main>
     </div>
