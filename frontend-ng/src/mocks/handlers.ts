@@ -144,6 +144,37 @@ function post(acc: MockAccount, delta: number, kind: EntryKind, description: str
   post(usd, 250_000, 'topup', 'Пополнение счёта', '2026-11-02T10:00:00Z');
 })();
 
+// ---------- казино: таблица выплат и формулы как в services/bank/apps/casino (бросок здесь просто случайный) ----------
+type MockBet = {
+  id: string; game: 'dice' | 'slots'; reels?: string[]; multiplier?: number; amount: { amount_minor: number; currency: 'KZT' };
+  target: number; roll: number; roll_hundredths: number; win: boolean; payout: { amount_minor: number; currency: 'KZT' };
+  net: { amount_minor: number; currency: 'KZT' }; nonce: number; seed_hash: string; client_seed: string; server_seed: string | null; created_at: string;
+};
+const CASINO = { minBet: 100_00, maxBet: 100_000_00, maxPayout: 5_000_000_00, dailyLoss: 200_000_00 };
+const SLOT_SYMBOLS = ['cherry', 'lemon', 'bell', 'diamond', 'seven'];
+const SLOT_TABLE: [upto: number, multHundredths: number, name: string][] = [
+  [20, 5000, 'three_seven'], [70, 2000, 'three_diamond'], [220, 1000, 'three_bell'], [520, 500, 'three_lemon'],
+  [1020, 300, 'three_cherry'], [2220, 150, 'two_cherry'], [3220, 140, 'pair'],
+];
+const slotOutcome = (roll: number) => SLOT_TABLE.find(([upto]) => roll < upto) ?? [0, 0, 'lose'] as const;
+const slotReels = (roll: number): number[] => {
+  const name = slotOutcome(roll)[2];
+  const triple: Record<string, number> = { three_seven: 4, three_diamond: 3, three_bell: 2, three_lemon: 1, three_cherry: 0 };
+  if (name in triple) return [triple[name], triple[name], triple[name]];
+  const odd = Math.floor(roll / 20) % 3;
+  if (name === 'two_cherry') { const o = [0, 0, 0]; o[odd] = 1 + (Math.floor(roll / 3) % 4); return o; }
+  if (name === 'pair') { const v = 1 + (roll % 4); const o = [v, v, v]; o[odd] = (v + 1 + (Math.floor(roll / 4) % 4)) % 5; return o; }
+  const a = roll % 5, b = (a + 1 + (Math.floor(roll / 5) % 4)) % 5;
+  const rest = [0, 1, 2, 3, 4].filter(x => x !== a && x !== b);
+  return [a, b, rest[Math.floor(roll / 20) % 3]];
+};
+const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
+const casinoSeed = { id: crypto.randomUUID(), server_seed: hex(32), server_seed_hash: hex(32), client_seed: 'nurbank-demo', nonce: 0 };
+const revealedSeeds = new Set<string>();
+const casinoBets: MockBet[] = [];
+const lostLast24h = () => Math.max(0, -casinoBets.filter(b => Date.now() - Date.parse(b.created_at) < 86400000).reduce((s, b) => s + b.net.amount_minor, 0));
+const seedOut = (active = true) => ({ ...casinoSeed, server_seed: active ? null : casinoSeed.server_seed, active, revealed_at: active ? null : new Date().toISOString() });
+
 // ---------- вклады: та же формула и таблица ставок, что в services/bank/apps/lending ----------
 type MockDeposit = {
   id: string; account_id: string; currency: Cur; amount_minor: number; rate_bps: number; term_days: number;
@@ -417,6 +448,87 @@ export const handlers = [
     post(acc, d.amount_minor + interest, 'transfer_in', `Закрытие вклада ${d.id}`);
     Object.assign(d, { status: 'closed', closed_at: now, payout_minor: d.amount_minor + interest });
     return HttpResponse.json(depositOut(d));
+  }),
+
+  // ---------- казино ----------
+  http.get('/api/v1/casino/rules', ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    const m = (v: number) => ({ amount_minor: v, currency: 'KZT' });
+    return HttpResponse.json({
+      game: 'dice', currency: 'KZT', rtp_percent: 99, house_edge_percent: 1, games: ['dice', 'slots'],
+      min_bet: m(CASINO.minBet), max_bet: m(CASINO.maxBet), max_payout: m(CASINO.maxPayout),
+      daily_loss_limit: m(CASINO.dailyLoss), lost_last_24h: m(lostLast24h()),
+      how_it_works: 'provably fair (мок)', demo: 'демо-деньги',
+      slots: {
+        rtp_percent: 97, symbols: SLOT_SYMBOLS, max_bet: m(Math.floor(CASINO.maxPayout / 50)),
+        paytable: [
+          { combo: 'seven seven seven', multiplier: 50, chance_percent: 0.2 }, { combo: 'diamond diamond diamond', multiplier: 20, chance_percent: 0.5 },
+          { combo: 'bell bell bell', multiplier: 10, chance_percent: 1.5 }, { combo: 'lemon lemon lemon', multiplier: 5, chance_percent: 3 },
+          { combo: 'cherry cherry cherry', multiplier: 3, chance_percent: 5 }, { combo: 'две cherry', multiplier: 1.5, chance_percent: 12 },
+          { combo: 'любая пара', multiplier: 1.4, chance_percent: 10 },
+        ],
+      },
+    });
+  }),
+  http.get('/api/v1/casino/seed', ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    return HttpResponse.json(seedOut());
+  }),
+  http.post('/api/v1/casino/seed/rotate', async ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    const body = (await request.json().catch(() => ({}))) as { client_seed?: string };
+    const revealed = seedOut(false);
+    revealedSeeds.add(casinoSeed.server_seed_hash);
+    casinoBets.forEach(b => { if (b.seed_hash === casinoSeed.server_seed_hash) b.server_seed = casinoSeed.server_seed; });
+    Object.assign(casinoSeed, { id: crypto.randomUUID(), server_seed: hex(32), server_seed_hash: hex(32), nonce: 0,
+      client_seed: body.client_seed?.trim() || casinoSeed.client_seed });
+    return HttpResponse.json({ active: seedOut(), revealed });
+  }),
+  http.get('/api/v1/casino/bets', ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    return HttpResponse.json({ items: [...casinoBets].reverse() });
+  }),
+  http.post('/api/v1/casino/bets', async ({ request }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    if (!request.headers.get('Idempotency-Key')) return problem(422, 'idempotency_key_required', 'Key required');
+    const body = (await request.json()) as { account_id: string; amount: { amount_minor: number }; game: 'dice' | 'slots'; target?: number };
+    const amt = body.amount?.amount_minor;
+    if (!Number.isInteger(amt) || amt < CASINO.minBet || amt > CASINO.maxBet)
+      return problem(422, 'validation_error', 'Validation error', undefined, [{ field: 'amount.amount_minor', message: 'ставка от 100 до 100 000 ₸' }]);
+    const slots = body.game === 'slots';
+    const target = slots ? 0 : body.target ?? 0;
+    if (!slots && (!Number.isInteger(target) || target < 2 || target > 98))
+      return problem(422, 'validation_error', 'Validation error', undefined, [{ field: 'target', message: 'целое число от 2 до 98' }]);
+    if ((slots ? amt * 50 : Math.floor((amt * 99) / target)) > CASINO.maxPayout)
+      return problem(422, 'limit_exceeded', 'Слишком большой возможный выигрыш', 'Уменьшите ставку или выберите больший шанс');
+    const acc = db.accounts.find(a => a.id === body.account_id);
+    if (!acc) return problem(404, 'account_not_found', 'Счёт не найден');
+    if (acc.currency !== 'KZT') return problem(422, 'currency_mismatch', 'Казино работает со счетами в KZT');
+    if (acc.status !== 'active') return problem(422, 'account_frozen', 'Account frozen');
+    if (acc.balance.amount_minor < amt) return problem(422, 'insufficient_funds', 'Insufficient funds');
+    if (lostLast24h() + amt > CASINO.dailyLoss)
+      return problem(422, 'casino_limit_exceeded', 'Дневной лимит проигрыша исчерпан', 'Ответственная игра: не больше 200000 ₸ проигрыша за 24 часа');
+    const roll = Math.floor(Math.random() * 10000);
+    const payout = slots ? Math.floor((amt * slotOutcome(roll)[1]) / 100) : roll < target * 100 ? Math.floor((amt * 99) / target) : 0;
+    const win = slots ? payout > amt : payout > 0;
+    const net = payout - amt;
+    post(acc, net, net >= 0 ? 'transfer_in' : 'transfer_out', slots ? `Казино: слот, ${win ? 'выигрыш' : 'проигрыш'}` : `Казино: кости, шанс ${target}%, ${win ? 'выигрыш' : 'проигрыш'}`);
+    const m = (v: number) => ({ amount_minor: v, currency: 'KZT' as const });
+    const bet: MockBet = {
+      id: crypto.randomUUID(), game: slots ? 'slots' : 'dice', amount: m(amt), target, roll: roll / 100, roll_hundredths: roll, win,
+      payout: m(payout), net: m(net), nonce: casinoSeed.nonce++, seed_hash: casinoSeed.server_seed_hash, client_seed: casinoSeed.client_seed,
+      server_seed: null, created_at: new Date().toISOString(),
+      ...(slots ? { reels: slotReels(roll).map(i => SLOT_SYMBOLS[i]), multiplier: slotOutcome(roll)[1] / 100 } : {}),
+    };
+    casinoBets.push(bet);
+    return HttpResponse.json(bet, { status: 201 });
+  }),
+  http.get('/api/v1/casino/bets/:id/verify', ({ request, params }) => {
+    if (!roleFromAuth(request)) return problem(401, 'unauthorized', 'Unauthorized');
+    const b = casinoBets.find(x => x.id === params['id']);
+    if (!b) return problem(404, 'not_found', 'Ставка не найдена');
+    if (!revealedSeeds.has(b.seed_hash)) return HttpResponse.json({ verifiable: false, reason: 'Серверный сид ещё не раскрыт: замените сид и проверьте снова' });
+    return HttpResponse.json({ verifiable: true, hash_matches: true, recomputed_roll: b.roll, roll: b.roll, roll_matches: true, win_matches: true });
   }),
 
   // ---------- закрытие счёта оператором ----------
