@@ -1,152 +1,260 @@
-<header class="p-hero">
+<header class="top">
   <div>
-    <h1>Казино</h1>
-    <p>Игра на демо-деньгах учебного банка. Исход считается из сидов, и любую ставку можно перепроверить самому.</p>
-    @if (rules(); as r) {
-      <div class="p-hero-stats">
-        <div><small>Слот: возврат (RTP)</small><b>{{ r.slots.rtp_percent }}%</b></div>
-        <div><small>Кости: возврат (RTP)</small><b>{{ r.rtp_percent }}%</b></div>
-        <div><small>Лимит проигрыша на сегодня</small><b>{{ money(lossLeft(), 'KZT') }}</b></div>
-      </div>
-    }
+    <h1>Казино <span class="p-badge gray">демо-деньги</span></h1>
+    <p class="p-muted">Каждый исход можно перепроверить: он считается из сидов, а не «на глаз» сервера.</p>
   </div>
-  <span class="p-hero-icon"><span class="material-symbols-outlined">casino</span></span>
+  @if (account(); as a) {
+    <div class="wallet" aria-live="polite">
+      <small>Баланс счёта •••• {{ (a.number ?? a.id).slice(-4) }}</small>
+      <b>{{ money(a.balance.amount_minor, 'KZT') }}</b>
+    </div>
+  }
 </header>
 
 @if (error()) {
   <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() }}
-    <button class="p-btn-ghost" (click)="load()">Повторить</button></p>
+    <button class="p-btn-ghost retry" (click)="load()">Повторить</button></p>
 }
 
-<div class="tabs" role="tablist">
-  <button role="tab" [attr.aria-selected]="game() === 'slots'" [class.on]="game() === 'slots'" (click)="setGame('slots')">🎰 Слот «3 в ряд»</button>
-  <button role="tab" [attr.aria-selected]="game() === 'dice'" [class.on]="game() === 'dice'" (click)="setGame('dice')">🎲 Кости</button>
-</div>
-
-<div class="stage">
-  <section class="machine">
-    @if (game() === 'slots') {
-      <div class="reels" [class.win]="lastSlot()?.win" [class.lose]="lastSlot() && !lastSlot()?.win" aria-live="polite">
-        @for (r of reels(); track $index) {
-          <div class="reel" [class.spin]="!stopped()[$index]"><span>{{ symbol(r) }}</span></div>
-        }
+@if (loading()) {
+  <div class="strip sk"></div>
+  <div class="stage"><div class="machine sk tall"></div><div class="card sk tall"></div></div>
+} @else if (rules() && kztAccounts().length === 0) {
+  <div class="p-empty">
+    <span class="material-symbols-outlined">account_balance_wallet</span>
+    <b>Нужен счёт в тенге</b>
+    <p>Ставки списываются с активного счёта в KZT, выигрыш приходит на него же. Откройте и пополните счёт на главной.</p>
+    <a class="p-btn sm" routerLink="/">На главную</a>
+  </div>
+} @else if (rules(); as r) {
+  <!-- ответственная игра и итоги дня -->
+  <section class="strip">
+    <div class="limit">
+      <div class="limit-top">
+        <span><span class="material-symbols-outlined">shield</span>Дневной лимит проигрыша</span>
+        <b>{{ money(r.lost_last_24h.amount_minor, 'KZT') }} из {{ money(r.daily_loss_limit.amount_minor, 'KZT') }}</b>
       </div>
-      <div class="banner">
-        @if (spinning()) { <b>Крутим…</b> }
-        @else if (lastSlot(); as b) {
-          @if (b.win) { <b class="gain">Выигрыш {{ money(b.payout.amount_minor, 'KZT') }} · ×{{ b.multiplier }}</b> }
-          @else { <b>Проигрыш {{ money(-b.net.amount_minor, 'KZT') }}</b> }
-        } @else { <b>Нужны 3 одинаковых символа в ряд</b> }
+      <div class="meter" role="meter" aria-label="Использовано дневного лимита" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="lossPctRounded()"
+           [class.warn]="lossPct() >= 70" [class.full]="limitReached()">
+        <span [style.width.%]="lossPct()"></span>
       </div>
-    } @else {
-      <div class="dice-box" [class.win]="lastDice()?.win" [class.lose]="lastDice() && !lastDice()?.win">
-        <small>Выпало</small>
-        <b class="roll">{{ lastDice() ? lastDice()!.roll.toFixed(2) : '— —' }}</b>
-        <div class="bar"><span class="zone" [style.width.%]="target()"></span>
-          @if (lastDice(); as d) { <span class="mark" [style.left.%]="d.roll"></span> }
-        </div>
-        <small>Выигрыш, если выпало меньше {{ target() }}</small>
-      </div>
-      <div class="banner">
-        @if (lastDice(); as b) {
-          @if (b.win) { <b class="gain">Выигрыш {{ money(b.payout.amount_minor, 'KZT') }}</b> }
-          @else { <b>Проигрыш {{ money(-b.net.amount_minor, 'KZT') }}</b> }
-        } @else { <b>Выберите шанс и бросайте</b> }
-      </div>
-    }
-
-    <div class="controls">
-      <label>Счёт
-        <select [value]="accountId()" (change)="accountId.set($any($event.target).value)">
-          @for (a of kztAccounts(); track a.id) {
-            <option [value]="a.id" [selected]="a.id === accountId()">•••• {{ (a.number ?? a.id).slice(-4) }} · {{ money(a.balance.amount_minor, 'KZT') }}</option>
-          }
-        </select>
-      </label>
-      <label>Ставка, ₸
-        <input type="text" inputmode="numeric" [value]="amountText()" (input)="amountText.set($any($event.target).value)" />
-      </label>
-      <div class="chips">
-        @for (c of chips; track c) { <button type="button" (click)="setChip(c)" [class.on]="amountMinor() === c * 100">{{ c }}</button> }
-      </div>
-      @if (game() === 'dice') {
-        <label><span>Шанс выигрыша: <b>{{ target() }}%</b> · ×{{ multiplier() }} · выплата {{ money(win(), 'KZT') }}</span>
-          <input type="range" min="2" max="98" [value]="target()" (input)="setTarget($event)" />
-        </label>
-      }
-      @if (invalid(); as why) { <p class="hint warn">{{ why }}</p> }
-      @if (formError()) { <p class="p-err" role="alert">{{ formError() }}</p> }
-      <button class="p-btn spin-btn" (click)="play()" [disabled]="!!invalid() || placing()">
-        {{ placing() ? (game() === 'slots' ? 'Крутим…' : 'Бросаем…') : (game() === 'slots' ? 'Крутить' : 'Бросить кости') }}
-      </button>
     </div>
+    <dl class="stats">
+      <div><dt>Ставок за 24 ч</dt><dd>{{ session().count }}</dd></div>
+      <div><dt>Выигрышей</dt><dd>{{ session().wins }}</dd></div>
+      <div><dt>Итог</dt><dd [class.plus]="session().net > 0" [class.minus]="session().net < 0">
+        {{ session().net > 0 ? '+' : '' }}{{ money(session().net, 'KZT') }}</dd></div>
+    </dl>
   </section>
 
-  <aside class="side">
-    @if (game() === 'slots' && rules(); as r) {
-      <section class="card">
-        <h2>Таблица выплат</h2>
-        <ul class="pay">
-          @for (p of r.slots.paytable; track p.combo) {
-            <li><span class="combo">{{ comboIcon(p.combo) }}</span><b>×{{ p.multiplier }}</b><small>{{ p.chance_percent }}%</small></li>
-          }
-        </ul>
-        <p class="hint">Максимальная ставка в слоте {{ money(r.slots.max_bet.amount_minor, 'KZT') }}. Ничьей нет: любой исход это выигрыш или проигрыш.</p>
-      </section>
-    }
-    <section class="card">
-      <h2>Честная игра</h2>
-      @if (seed(); as s) {
-        <p class="hint">Хэш серверного сида показан до ставок. После замены сида старый раскрывается, и все ставки можно пересчитать.</p>
-        <dl>
-          <dt>Хэш серверного сида</dt><dd class="mono">{{ s.server_seed_hash }}</dd>
-          <dt>Ваш сид</dt><dd class="mono">{{ s.client_seed }}</dd>
-          <dt>Ставок на этом сиде</dt><dd>{{ s.nonce }}</dd>
-        </dl>
-      }
-      <label>Новый ваш сид (необязательно)
-        <input type="text" [value]="clientSeedText()" (input)="clientSeedText.set($any($event.target).value)" placeholder="любая строка" />
-      </label>
-      <button class="p-btn-ghost" (click)="rotate()"><span class="material-symbols-outlined">key</span>Заменить сид и раскрыть старый</button>
-      @if (revealed(); as r) {
-        <div class="reveal"><small>Раскрыт серверный сид</small><span class="mono">{{ r.server_seed }}</span></div>
-      }
-    </section>
-  </aside>
-</div>
+  @if (limitReached()) {
+    <p class="p-hint warn stop"><span class="material-symbols-outlined">front_hand</span>
+      Лимит проигрыша на сегодня исчерпан. Ставки снова откроются, когда старые проигрыши выйдут за окно 24 часов.</p>
+  }
 
-<div class="p-section"><h2>Мои ставки</h2>
-  <button class="p-btn-ghost" (click)="load()" [disabled]="loading()"><span class="material-symbols-outlined">refresh</span>Обновить</button>
-</div>
-
-@if (bets().length === 0) {
-  <div class="p-empty"><span class="material-symbols-outlined">casino</span><b>Ставок пока нет</b></div>
-} @else {
-  <div class="bets">
-    @for (b of bets(); track b.id) {
-      <article class="bet" [class.win]="b.win">
-        <span class="ico">{{ b.game === 'slots' ? '🎰' : '🎲' }}</span>
-        <div class="b-main">
-          <b>{{ b.win ? '+' : '' }}{{ money(b.net.amount_minor, 'KZT') }}</b>
-          <small>
-            ставка {{ money(b.amount.amount_minor, 'KZT') }}
-            @if (b.game === 'slots' && b.reels) { · {{ symbol(b.reels[0]) }}{{ symbol(b.reels[1]) }}{{ symbol(b.reels[2]) }} }
-            @else { · шанс {{ b.target }}%, выпало {{ b.roll.toFixed(2) }} }
-            · {{ b.created_at | date: 'dd.MM.yyyy HH:mm' }}
-          </small>
-        </div>
-        @if (verdict(b.id); as v) {
-          @if (v.verifiable) {
-            <span class="p-badge" [class.bad]="!allOk(v)">{{ allOk(v) ? 'Проверено: исход честный' : 'Не сходится!' }}</span>
-          } @else {
-            <span class="hint">{{ v.reason }}</span>
-          }
-        } @else {
-          <button class="p-btn-ghost" (click)="check(b)" [disabled]="isLoading(b.id)">Проверить</button>
-        }
-      </article>
-    }
+  <div class="p-seg games" role="tablist" aria-label="Игра">
+    <button role="tab" [attr.aria-selected]="game() === 'slots'" [class.on]="game() === 'slots'" (click)="setGame('slots')" [disabled]="placing()">
+      <span class="emo">🎰</span>Слот «3 в ряд» <small>RTP {{ r.slots.rtp_percent }}%</small></button>
+    <button role="tab" [attr.aria-selected]="game() === 'dice'" [class.on]="game() === 'dice'" (click)="setGame('dice')" [disabled]="placing()">
+      <span class="emo">🎲</span>Кости <small>RTP {{ r.rtp_percent }}%</small></button>
   </div>
-}
 
-@if (toast.text(); as t) { <div class="toast" role="status">{{ t }}</div> }
+  <div class="stage">
+    <section class="machine">
+      <!-- табло автомата -->
+      <div class="cabinet" [class.win]="last()?.win" [class.lose]="last() && !last()?.win">
+        @if (game() === 'slots') {
+          <div class="marquee" aria-hidden="true">@for (i of [1,2,3,4,5,6,7]; track i) { <i></i> } <b>3 В РЯД</b> @for (i of [1,2,3,4,5,6,7]; track i) { <i></i> }</div>
+          <div class="reels" aria-live="polite" [attr.aria-label]="spinning() ? 'Барабаны крутятся' : 'Барабаны: ' + reels().join(', ')">
+            @for (k of reels(); track $index) {
+              <div class="reel" [class.spin]="!stopped()[$index]" [class.hit]="lastSlot()?.win"><span>{{ symbol(k) }}</span></div>
+            }
+            <span class="payline" aria-hidden="true"></span>
+          </div>
+        } @else {
+          <div class="dice">
+            <small>Выпало</small>
+            <b class="roll" aria-live="polite">{{ shownRoll() === null ? '—,——' : roll2(shownRoll()!) }}</b>
+            <div class="track" aria-hidden="true">
+              <span class="zone" [style.width.%]="target()"></span>
+              @if (shownRoll() !== null) { <span class="mark" [style.left.%]="shownRoll()"></span> }
+            </div>
+            <div class="track-legend"><span>0</span><span class="z">выигрыш &lt; {{ target() }}</span><span>100</span></div>
+          </div>
+        }
+        <div class="result" role="status">
+          @if (placing()) { <b>{{ game() === 'slots' ? 'Крутим…' : 'Бросаем…' }}</b> }
+          @else if (last(); as b) {
+            @if (b.win) {
+              <b class="gain">+{{ money(b.net.amount_minor, 'KZT') }}</b>
+              <small>выплата {{ money(b.payout.amount_minor, 'KZT') }}{{ b.game === 'slots' ? ' · ×' + b.multiplier : '' }}</small>
+            } @else {
+              <b class="loss">−{{ money(b.amount.amount_minor, 'KZT') }}</b><small>не повезло, ставка списана</small>
+            }
+          } @else {
+            <small>{{ game() === 'slots' ? 'Три одинаковых символа на линии, две вишни или любая пара' : 'Выбери шанс: чем он меньше, тем больше выплата' }}</small>
+          }
+        </div>
+      </div>
+
+      <!-- панель ставки -->
+      <div class="bet-panel">
+        @if (kztAccounts().length > 1) {
+          <label class="p-field">
+            <span>Счёт</span>
+            <select class="p-select" [value]="accountId()" (change)="accountId.set($any($event.target).value)" [disabled]="placing()">
+              @for (a of kztAccounts(); track a.id) {
+                <option [value]="a.id" [selected]="a.id === accountId()">•••• {{ (a.number ?? a.id).slice(-4) }} · {{ money(a.balance.amount_minor, 'KZT') }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <div class="p-field">
+          <span>Ставка</span>
+          <div class="stake">
+            <button type="button" class="adj" (click)="half()" [disabled]="placing()" aria-label="Уменьшить ставку вдвое">½</button>
+            <div class="p-amount" [class.bad]="!!invalid() && amountMinor() !== null">
+              <input inputmode="numeric" autocomplete="off" aria-label="Ставка в тенге" [value]="amountText()"
+                     (input)="amountText.set($any($event.target).value); formError.set(null)" (keydown.enter)="play()" [disabled]="placing()" />
+              <span>₸</span>
+            </div>
+            <button type="button" class="adj" (click)="double()" [disabled]="placing()" aria-label="Удвоить ставку">×2</button>
+          </div>
+          <div class="p-chips">
+            @for (c of chips; track c) {
+              <button type="button" [class.on]="amountMinor() === c * 100" (click)="setChip(c)" [disabled]="placing()">{{ group(c) }}</button>
+            }
+            <button type="button" (click)="maxOut()" [disabled]="placing()">Макс</button>
+          </div>
+        </div>
+
+        @if (game() === 'dice') {
+          <div class="p-range">
+            <div class="top"><span>Шанс выигрыша</span><b>{{ target() }}% · ×{{ multiplier() }}</b></div>
+            <input type="range" min="2" max="98" [value]="target()" [style.--pct]="((target() - 2) / 96 * 100) + '%'"
+                   (input)="setTarget(+$any($event.target).value)" aria-label="Шанс выигрыша в процентах" [disabled]="placing()" />
+            <div class="p-chips">
+              @for (c of chances; track c) {
+                <button type="button" [class.on]="target() === c" (click)="setTarget(c)" [disabled]="placing()">{{ c }}%</button>
+              }
+            </div>
+          </div>
+        }
+
+        <ul class="p-kv">
+          @if (game() === 'dice') {
+            <li><span>Выплата при выигрыше</span><b class="accent">{{ money(win(), 'KZT') }}</b></li>
+          } @else {
+            <li><span>Джекпот 7️⃣7️⃣7️⃣ ×50</span><b class="accent">{{ money((amountMinor() ?? 0) * 50, 'KZT') }}</b></li>
+          }
+          <li><span>Можно проиграть ещё сегодня</span><b>{{ money(lossLeft(), 'KZT') }}</b></li>
+        </ul>
+
+        @if (formError()) {
+          <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ formError() }}</p>
+        } @else if (invalid(); as why) {
+          <p class="p-hint warn"><span class="material-symbols-outlined">info</span>{{ why }}</p>
+        }
+
+        <button class="p-btn block play" (click)="play()" [disabled]="!!invalid() || placing() || limitReached()">
+          @if (placing()) { <span class="p-spin"></span> }
+          {{ placing() ? (game() === 'slots' ? 'Крутим…' : 'Бросаем…') : (game() === 'slots' ? 'Крутить' : 'Бросить кости') }}
+          @if (!placing() && amountMinor()) { <small>{{ money(amountMinor()!, 'KZT') }}</small> }
+        </button>
+      </div>
+    </section>
+
+    <aside class="side">
+      @if (game() === 'slots') {
+        <section class="card">
+          <h2>Таблица выплат</h2>
+          <ul class="pay">
+            @for (p of r.slots.paytable; track p.combo) {
+              <li [class.hit]="isLastCombo(p.multiplier)">
+                <span class="combo">{{ comboIcon(p.combo) }}</span>
+                <b>×{{ p.multiplier }}</b>
+                <small>{{ p.chance_percent }}%</small>
+              </li>
+            }
+          </ul>
+          <p class="p-muted small">Ставка до {{ money(r.slots.max_bet.amount_minor, 'KZT') }}. Ничьих нет: исход либо выигрыш, либо проигрыш.</p>
+        </section>
+      } @else {
+        <section class="card">
+          <h2>Как играть</h2>
+          <ol class="how">
+            <li>Выбери шанс от 2 до 98%.</li>
+            <li>Выпадает число от 0 до 99,99.</li>
+            <li>Если оно меньше шанса — выигрыш: ставка × 99 / шанс.</li>
+          </ol>
+          <p class="p-muted small">Банк забирает 1%: при шансе 50% выплата ×1,98. Максимальный выигрыш {{ money(r.max_payout.amount_minor, 'KZT') }}.</p>
+        </section>
+      }
+
+      <details class="card fair">
+        <summary><span class="material-symbols-outlined">verified</span><h2>Честная игра</h2><span class="material-symbols-outlined chev">expand_more</span></summary>
+        @if (seed(); as s) {
+          <p class="p-muted small">Хэш серверного сида показан до ставок, поэтому подменить исход нельзя. После замены сида старый раскрывается, и любую ставку можно пересчитать кнопкой «Проверить».</p>
+          <dl>
+            <dt>Хэш серверного сида</dt><dd class="mono">{{ s.server_seed_hash }}</dd>
+            <dt>Ваш сид</dt><dd class="mono">{{ s.client_seed }}</dd>
+            <dt>Ставок на этом сиде</dt><dd>{{ s.nonce }}</dd>
+          </dl>
+        }
+        <label class="p-field"><span>Новый ваш сид (необязательно)</span>
+          <input class="p-input" type="text" [value]="clientSeedText()" (input)="clientSeedText.set($any($event.target).value)" placeholder="любая строка" />
+        </label>
+        <button class="p-btn-ghost" (click)="rotate()" [disabled]="rotating() || placing()">
+          <span class="material-symbols-outlined">key</span>{{ rotating() ? 'Меняем…' : 'Заменить сид и раскрыть старый' }}</button>
+        @if (revealed(); as rv) {
+          <div class="reveal"><small>Раскрыт серверный сид — теперь ставки на нём можно проверить</small><span class="mono">{{ rv.server_seed }}</span></div>
+        }
+      </details>
+    </aside>
+  </div>
+
+  <div class="p-section"><h2>Мои ставки</h2>
+    <button class="p-btn-ghost" (click)="fetch()" [disabled]="placing()"><span class="material-symbols-outlined">refresh</span>Обновить</button>
+  </div>
+
+  @if (bets().length === 0) {
+    <div class="p-empty">
+      <span class="material-symbols-outlined">casino</span>
+      <b>Ставок пока нет</b>
+      <p>Сделайте первую ставку выше: она появится здесь, и её можно будет проверить на честность.</p>
+    </div>
+  } @else {
+    <div class="bets">
+      @for (b of shownBets(); track b.id) {
+        <article class="bet" [class.win]="b.win">
+          <span class="ico" aria-hidden="true">{{ b.game === 'slots' ? '🎰' : '🎲' }}</span>
+          <div class="b-main">
+            <span class="b-what">
+              @if (b.game === 'slots' && b.reels) { {{ symbol(b.reels[0]) }}{{ symbol(b.reels[1]) }}{{ symbol(b.reels[2]) }} }
+              @else { шанс {{ b.target }}%, выпало {{ roll2(b.roll) }} }
+            </span>
+            <small>ставка {{ money(b.amount.amount_minor, 'KZT') }} · {{ b.created_at | date: 'dd.MM HH:mm' }}</small>
+          </div>
+          <b class="b-net" [class.plus]="b.win">{{ b.win ? '+' : '' }}{{ money(b.net.amount_minor, 'KZT') }}</b>
+          <div class="b-check">
+            @if (verdict(b.id); as v) {
+              @if (v.verifiable) {
+                <span class="p-badge" [class.bad]="!allOk(v)">
+                  <span class="material-symbols-outlined">{{ allOk(v) ? 'verified' : 'gpp_bad' }}</span>{{ allOk(v) ? 'Честно' : 'Не сходится' }}</span>
+              } @else {
+                <span class="p-muted small" [title]="v.reason">Сид ещё не раскрыт</span>
+              }
+            } @else {
+              <button class="p-btn-ghost sm" (click)="check(b)" [disabled]="isLoading(b.id)">{{ isLoading(b.id) ? '…' : 'Проверить' }}</button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+    @if (bets().length > shownBets().length || showAll()) {
+      <button class="p-btn-ghost more" (click)="showAll.set(!showAll())">
+        {{ showAll() ? 'Свернуть' : 'Показать все (' + bets().length + ')' }}</button>
+    }
+  }
+}
