@@ -8,10 +8,11 @@ import { errorMessage } from '../../../core/api/errors';
 import { StatusChip } from '../../../shared/status-chip/status-chip';
 import { KycDecision, KycReviewDialog } from '../kyc-review-dialog/kyc-review-dialog';
 import { KycApplication, KycStatus } from '../kyc.model';
+import { TPipe } from '../../../core/i18n/i18n';
 
 @Component({
   selector: 'app-kyc-queue',
-  imports: [DatePipe, MatButtonModule, StatusChip],
+  imports: [TPipe, DatePipe, MatButtonModule, StatusChip],
   templateUrl: './kyc-queue.html',
   styleUrl: './kyc-queue.scss',
 })

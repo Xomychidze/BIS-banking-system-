@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { createToast, groupDigits, tenge } from '../../shared/money-ui';
+import { TPipe, plural, t } from '../../core/i18n/i18n';
 
 interface LoanProduct {
   id: string;
@@ -25,6 +26,7 @@ const PRODUCTS: LoanProduct[] = [
 ];
 
 @Component({
+  imports: [TPipe],
   selector: 'app-loans',
   templateUrl: './loans.html',
   styleUrls: ['../../shared/page-kit.scss', './loans.scss'],
@@ -66,12 +68,12 @@ export class Loans {
 
   termLabel(m: number) {
     const y = Math.floor(m / 12), r = m % 12;
-    if (!y) return `${m} мес.`;
-    return r ? `${y} г. ${r} мес.` : `${y} ${y === 1 ? 'год' : y < 5 ? 'года' : 'лет'}`;
+    if (!y) return t('{m} мес.', { m });
+    return r ? t('{y} г. {r} мес.', { y, r }) : `${y} ${plural(y, ['год', 'года', 'лет'])}`;
   }
 
   apply() {
-    this.toast.show('Онлайн-заявка на кредит появится в следующей версии. Расчёт выше носит справочный характер.');
+    this.toast.show(t('Онлайн-заявка на кредит появится в следующей версии. Расчёт выше носит справочный характер.'));
   }
 
   private pct(v: number, min: number, max: number) {

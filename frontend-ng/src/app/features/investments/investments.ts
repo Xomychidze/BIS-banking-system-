@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { createToast } from '../../shared/money-ui';
+import { TPipe, t } from '../../core/i18n/i18n';
 
 type Kind = 'stocks' | 'bonds' | 'funds';
 
@@ -41,6 +42,7 @@ function spark(seed: number, trend: number): string {
 }
 
 @Component({
+  imports: [TPipe],
   selector: 'app-investments',
   templateUrl: './investments.html',
   styleUrls: ['../../shared/page-kit.scss', './investments.scss'],
@@ -64,10 +66,10 @@ export class Investments {
   }
 
   buy(i: Instrument) {
-    this.toast.show(`Покупка ${i.ticker} станет доступна после открытия брокерского счёта (в следующей версии).`);
+    this.toast.show(t('Покупка {ticker} станет доступна после открытия брокерского счёта (в следующей версии).', { ticker: i.ticker }));
   }
 
   openBroker() {
-    this.toast.show('Открытие брокерского счёта появится в следующей версии.');
+    this.toast.show(t('Открытие брокерского счёта появится в следующей версии.'));
   }
 }

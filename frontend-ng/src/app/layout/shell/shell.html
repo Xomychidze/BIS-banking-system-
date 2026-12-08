@@ -4,10 +4,10 @@
       <a [routerLink]="home()" class="brand">
         <img src="/images/logo.png" class="brand-img" alt="" />
         <span>NurBank</span>
-        @if (staff()) { <span class="staff-tag">Бэк-офис</span> }
+        @if (staff()) { <span class="staff-tag">{{ 'Бэк-офис' | t }}</span> }
       </a>
 
-      <nav aria-label="Основное меню">
+      <nav [attr.aria-label]="'Основное меню' | t">
         @for (l of links(); track l.to) {
           <a
             [routerLink]="l.to"
@@ -15,20 +15,20 @@
             [routerLinkActiveOptions]="{ exact: l.exact }"
             class="nav-link"
           >
-            <span class="material-symbols-outlined">{{ l.icon }}</span>{{ l.label }}
-            @if (l.badge) { <span class="badge" [attr.aria-label]="l.badge + ' ждут решения'">{{ l.badge }}</span> }
+            <span class="material-symbols-outlined">{{ l.icon }}</span>{{ l.label | t }}
+            @if (l.badge) { <span class="badge" [attr.aria-label]="l.badge + ' ' + ('ждут решения' | t)">{{ l.badge }}</span> }
           </a>
         }
       </nav>
 
       @if (staff()) {
         <a routerLink="/backoffice/clock" class="promo bank-date">
-          <span><small>Банковская дата</small><b>{{ bankNow() ? (bankNow() | date: 'dd.MM.yyyy') : '—' }}</b></span>
+          <span><small>{{ 'Банковская дата' | t }}</small><b>{{ bankNow() ? (bankNow() | date: 'dd.MM.yyyy') : '—' }}</b></span>
           <span class="material-symbols-outlined">schedule</span>
         </a>
       } @else {
         <a routerLink="/services" class="promo">
-          <span>Больше возможностей с NurBank</span>
+          <span>{{ 'Больше возможностей с NurBank' | t }}</span>
           <span class="material-symbols-outlined">arrow_forward</span>
         </a>
       }
@@ -39,25 +39,28 @@
         @if (staff()) {
           <form class="search" role="search" (submit)="findClient($event)">
             <span class="material-symbols-outlined">person_search</span>
-            <input name="q" type="search" placeholder="Найти клиента по email…" aria-label="Найти клиента по email" />
+            <input name="q" type="search" [placeholder]="'Найти клиента по email…' | t" [attr.aria-label]="'Найти клиента по email' | t" />
           </form>
         } @else {
           <label class="search">
             <span class="material-symbols-outlined">search</span>
-            <input placeholder="Поиск по продуктам и услугам…" />
+            <input [placeholder]="'Поиск по продуктам и услугам…' | t" />
           </label>
 
-          <button class="bell" aria-label="Уведомления">
+          <button class="bell" [attr.aria-label]="'Уведомления' | t">
             <span class="material-symbols-outlined">notifications</span>
             <i class="dot"></i>
           </button>
         }
 
+        <app-lang-switch />
+
+
         <div class="user-wrap">
-          <button class="user" (click)="menuOpen.set(!menuOpen())" aria-label="Меню пользователя">
+          <button class="user" (click)="menuOpen.set(!menuOpen())" [attr.aria-label]="'Меню пользователя' | t">
             <span class="avatar">{{ initials() }}</span>
             <span class="uname">{{ shortName() }}
-              @if (staff()) { <small class="role">{{ roleLabel() }}</small> }
+              @if (staff()) { <small class="role">{{ roleLabel() | t }}</small> }
             </span>
             <span class="material-symbols-outlined chevron">expand_more</span>
           </button>
@@ -68,10 +71,10 @@
               <div class="menu-email">{{ auth.user()?.email }}</div>
               <button (click)="toggleTheme(); menuOpen.set(false)">
                 <span class="material-symbols-outlined">{{ dark() ? 'light_mode' : 'dark_mode' }}</span>
-                {{ dark() ? 'Светлая тема' : 'Тёмная тема' }}
+                {{ dark() ? ('Светлая тема' | t) : ('Тёмная тема' | t) }}
               </button>
               <button (click)="menuOpen.set(false); logout()">
-                <span class="material-symbols-outlined">logout</span>Выйти
+                <span class="material-symbols-outlined">logout</span>{{ 'Выйти' | t }}
               </button>
             </div>
           }
@@ -79,10 +82,10 @@
       </header>
 
       <!-- на телефоне боковое меню скрыто: те же ссылки лентой под шапкой -->
-      <nav class="mobile-nav" aria-label="Меню">
+      <nav class="mobile-nav" [attr.aria-label]="'Меню' | t">
         @for (l of links(); track l.to) {
           <a [routerLink]="l.to" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: l.exact }">
-            <span class="material-symbols-outlined">{{ l.icon }}</span>{{ l.label }}
+            <span class="material-symbols-outlined">{{ l.icon }}</span>{{ l.label | t }}
             @if (l.badge) { <span class="badge">{{ l.badge }}</span> }
           </a>
         }
@@ -99,23 +102,26 @@
     </a>
 
     <nav class="guest-nav">
-    <a routerLink="/login" routerLinkActive="active" class="guest-link">Войти</a>
-    <a routerLink="/register" routerLinkActive="active" class="guest-link">Регистрация</a>
+    <a routerLink="/login" routerLinkActive="active" class="guest-link">{{ 'Войти' | t }}</a>
+    <a routerLink="/register" routerLinkActive="active" class="guest-link">{{ 'Регистрация' | t }}</a>
     </nav>
 
     <div class="guest-tools">
       <button type="button" class="tool-btn" (click)="openCalculator()">
         <span class="material-symbols-outlined">calculate</span>
-        <span class="lbl">Калькулятор</span>
+        <span class="lbl">{{ 'Калькулятор' | t }}</span>
       </button>
 
       <button type="button" class="tool-btn" (click)="openRates()">
         <span class="material-symbols-outlined">currency_exchange</span>
-        <span class="lbl">Курсы валют</span>
+        <span class="lbl">{{ 'Курсы валют' | t }}</span>
       </button>
 
+      <app-lang-switch />
+
+
       <button type="button" class="theme-btn" (click)="toggleTheme()"
-              [attr.aria-label]="dark() ? 'Светлая тема' : 'Тёмная тема'">
+              [attr.aria-label]="dark() ? ('Светлая тема' | t) : ('Тёмная тема' | t)">
         <span class="material-symbols-outlined">{{ dark() ? 'light_mode' : 'dark_mode' }}</span>
       </button>
     </div>

@@ -8,10 +8,11 @@ import { digitsOnly, formatCardNumber, luhnValid } from '../../shared/card-numbe
 import { formatMoney } from '../../shared/format-money';
 import { parseMoney } from '../../shared/parse-money';
 import { CURRENCY_SYMBOL, QUICK_AMOUNTS, groupDigits } from '../../shared/money-ui';
+import { TPipe } from '../../core/i18n/i18n';
 
 @Component({
   selector: 'app-transfer',
-  imports: [FormsModule, RouterLink],
+  imports: [TPipe, FormsModule, RouterLink],
   templateUrl: './transfer.html',
   styleUrls: ['../../shared/page-kit.scss', './transfer.scss'],
 })

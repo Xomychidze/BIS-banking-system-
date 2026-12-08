@@ -3,10 +3,11 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ApiService } from '../../core/api/api.service';
 import { errorMessage } from '../../core/api/errors';
 import type { ChainState, ChainVerify, TransferProof } from '../../core/api/extra.model';
+import { TPipe } from '../../core/i18n/i18n';
 
 @Component({
   selector: 'app-chain',
-  imports: [DatePipe],
+  imports: [TPipe, DatePipe],
   templateUrl: './chain.html',
   styleUrls: ['../../shared/page-kit.scss', './chain.scss'],
 })

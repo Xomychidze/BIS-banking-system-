@@ -1,34 +1,34 @@
 <div class="dlg">
   <header class="head">
-    <h2>Курсы валют</h2>
-    <button type="button" class="close" mat-dialog-close aria-label="Закрыть">
+    <h2>{{ 'Курсы валют' | t }}</h2>
+    <button type="button" class="close" mat-dialog-close [attr.aria-label]="'Закрыть' | t">
       <span class="material-symbols-outlined">close</span>
     </button>
   </header>
 
   <div class="seg" role="tablist">
     <button type="button" role="tab" [class.on]="mode() === 'online'" (click)="mode.set('online')">
-      <span class="material-symbols-outlined">language</span>Онлайн
+      <span class="material-symbols-outlined">language</span>{{ 'Онлайн' | t }}
     </button>
     <button type="button" role="tab" [class.on]="mode() === 'cash'" (click)="mode.set('cash')">
-      <span class="material-symbols-outlined">payments</span>Наличные
+      <span class="material-symbols-outlined">payments</span>{{ 'Наличные' | t }}
     </button>
   </div>
 
   @if (mode() === 'online') {
     <p class="hint">
       <span class="material-symbols-outlined">bolt</span>
-      Покупка в интернет-банке: валюта сразу на вашем счёте. Курс выгоднее наличных примерно на {{ saving }}%.
+      {{ 'Покупка в интернет-банке: валюта сразу на вашем счёте. Курс выгоднее наличных примерно на' | t }} {{ saving }}%.
     </p>
   } @else {
     <p class="hint">
       <span class="material-symbols-outlined">storefront</span>
-      Покупка наличными в отделении: курс немного выше, валюту выдают на кассе.
+      {{ 'Покупка наличными в отделении: курс немного выше, валюту выдают на кассе.' | t }}
     </p>
   }
 
   <div class="conv">
-    <label for="r-amount">Хочу потратить</label>
+    <label for="r-amount">{{ 'Хочу потратить' | t }}</label>
     <div class="inp">
       <input id="r-amount" type="number" min="0" step="10000" [value]="amount()" (input)="amount.set(num($event))" />
       <span>₸</span>
@@ -37,16 +37,16 @@
 
   <ul class="rates">
     <li class="th">
-      <span>Валюта</span>
-      <span class="r">Вы покупаете по</span>
-      <span class="r">Вы получите</span>
+      <span>{{ 'Валюта' | t }}</span>
+      <span class="r">{{ 'Вы покупаете по' | t }}</span>
+      <span class="r">{{ 'Вы получите' | t }}</span>
     </li>
 
     @for (r of rows(); track r.code) {
       <li>
         <span class="cur">
           <b class="badge">{{ r.code }}</b>
-          <span class="nm">{{ r.name }}</span>
+          <span class="nm">{{ r.name | t }}</span>
         </span>
         <span class="r rate">{{ r.rate }}</span>
         <span class="r get">{{ r.get }}</span>
@@ -54,5 +54,5 @@
     }
   </ul>
 
-  <p class="note">Демо-курсы, не являются офертой. Обновлено: {{ updated }}.</p>
+  <p class="note">{{ 'Демо-курсы, не являются офертой. Обновлено:' | t }} {{ updated() }}.</p>
 </div>

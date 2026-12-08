@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { KycApplication } from '../kyc.model';
+import { TPipe } from '../../../core/i18n/i18n';
 
 export interface KycDecision {
   decision: 'approved' | 'rejected';
@@ -12,7 +13,7 @@ export interface KycDecision {
 
 @Component({
   selector: 'app-kyc-review-dialog',
-  imports: [DatePipe, FormsModule, MatDialogModule, MatButtonModule],
+  imports: [TPipe, DatePipe, FormsModule, MatDialogModule, MatButtonModule],
   templateUrl: './kyc-review-dialog.html',
   styleUrl: './kyc-review-dialog.scss',
 })

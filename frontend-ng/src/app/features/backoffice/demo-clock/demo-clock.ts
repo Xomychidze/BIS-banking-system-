@@ -4,10 +4,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { ApiService } from '../../../core/api/api.service';
 import { errorMessage } from '../../../core/api/errors';
 import { DemoClock } from '../fraud.model';
+import { TPipe } from '../../../core/i18n/i18n';
 
 @Component({
   selector: 'app-demo-clock',
-  imports: [DatePipe, MatButtonModule],
+  imports: [TPipe, DatePipe, MatButtonModule],
   templateUrl: './demo-clock.html',
   styleUrl: './demo-clock.scss',
 })

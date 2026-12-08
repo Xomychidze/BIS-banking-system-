@@ -4,10 +4,11 @@ import { AuthBg } from '../../../shared/auth-bg/auth-bg';
 import { errorMessage, problemOf } from '../../../core/api/errors';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Router, RouterLink } from '@angular/router';
+import { TPipe } from '../../../core/i18n/i18n';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, AuthBg],
+  imports: [TPipe, ReactiveFormsModule, RouterLink, AuthBg],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

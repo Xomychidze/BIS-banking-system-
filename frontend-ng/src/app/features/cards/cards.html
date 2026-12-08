@@ -1,12 +1,12 @@
 <header class="p-hero">
   <div>
-    <h1>Карты</h1>
-    <p>Виртуальные карты Visa и Mastercard за минуту. Замораживайте и закрывайте в один клик.</p>
+    <h1>{{ 'Карты' | t }}</h1>
+    <p>{{ 'Виртуальные карты Visa и Mastercard за минуту. Замораживайте и закрывайте в один клик.' | t }}</p>
     @if (!loading()) {
       <div class="p-hero-stats">
-        <div><small>Всего карт</small><b>{{ cards().length }}</b></div>
-        <div><small>Активных</small><b>{{ activeCount() }}</b></div>
-        <div><small>Заморожено</small><b>{{ frozenCount() }}</b></div>
+        <div><small>{{ 'Всего карт' | t }}</small><b>{{ cards().length }}</b></div>
+        <div><small>{{ 'Активных' | t }}</small><b>{{ activeCount() }}</b></div>
+        <div><small>{{ 'Заморожено' | t }}</small><b>{{ frozenCount() }}</b></div>
       </div>
     }
   </div>
@@ -18,8 +18,8 @@
     <div class="fresh-head">
       <span class="p-ico" style="--c:#fbbf24"><span class="material-symbols-outlined">key</span></span>
       <div>
-        <b>Карта выпущена. Сохраните данные сейчас</b>
-        <p>Полный номер и CVV показываются один раз и нигде не хранятся.</p>
+        <b>{{ 'Карта выпущена. Сохраните данные сейчас' | t }}</b>
+        <p>{{ 'Полный номер и CVV показываются один раз и нигде не хранятся.' | t }}</p>
       </div>
     </div>
     <div class="plastic big" [attr.data-brand]="f.brand">
@@ -29,9 +29,9 @@
     </div>
     <div class="actions">
       <button class="p-btn-ghost" (click)="copy(f.pan)">
-        <span class="material-symbols-outlined">{{ copied() ? 'check' : 'content_copy' }}</span>{{ copied() ? 'Скопировано' : 'Скопировать номер' }}
+        <span class="material-symbols-outlined">{{ copied() ? 'check' : 'content_copy' }}</span>{{ copied() ? ('Скопировано' | t) : ('Скопировать номер' | t) }}
       </button>
-      <button class="p-btn sm" (click)="fresh.set(null)">Я сохранил(а), скрыть</button>
+      <button class="p-btn sm" (click)="fresh.set(null)">{{ 'Я сохранил(а), скрыть' | t }}</button>
     </div>
   </section>
 }
@@ -40,19 +40,19 @@
   <section class="p-panel">
     <div class="p-panel-head">
       <span class="p-ico"><span class="material-symbols-outlined">add_card</span></span>
-      <h3>Выпустить виртуальную карту</h3>
+      <h3>{{ 'Выпустить виртуальную карту' | t }}</h3>
     </div>
 
     @if (customerAccounts().length === 0 && !loading()) {
       <div class="p-empty">
         <span class="material-symbols-outlined">account_balance_wallet</span>
-        <b>Сначала нужен счёт</b>
-        <p>Карта привязывается к счёту. Откройте его на главной странице.</p>
-        <a class="p-btn sm" routerLink="/">На главную</a>
+        <b>{{ 'Сначала нужен счёт' | t }}</b>
+        <p>{{ 'Карта привязывается к счёту. Откройте его на главной странице.' | t }}</p>
+        <a class="p-btn sm" routerLink="/">{{ 'На главную' | t }}</a>
       </div>
     } @else {
       <div class="p-field">
-        <span>Платёжная система</span>
+        <span>{{ 'Платёжная система' | t }}</span>
         <div class="p-seg">
           <button type="button" [class.on]="brand() === 'visa'" (click)="brand.set('visa')">Visa</button>
           <button type="button" [class.on]="brand() === 'mastercard'" (click)="brand.set('mastercard')">Mastercard</button>
@@ -60,7 +60,7 @@
       </div>
 
       <div class="p-field">
-        <label for="c-acc">Счёт</label>
+        <label for="c-acc">{{ 'Счёт' | t }}</label>
         <select id="c-acc" class="p-select" [ngModel]="accountId()" (ngModelChange)="accountId.set($event)">
           @for (a of customerAccounts(); track a.id) {
             <option [value]="a.id">{{ a.currency }} · {{ formatMoney(a.balance.amount_minor, a.balance.currency) }} · •••• {{ (a.number ?? a.id).slice(-4) }}</option>
@@ -69,35 +69,35 @@
       </div>
 
       <div class="p-field">
-        <label for="c-holder">Имя на карте (латиница)</label>
+        <label for="c-holder">{{ 'Имя на карте (латиница)' | t }}</label>
         <input id="c-holder" class="p-input" placeholder="AYANA NAURYZBAYEVA" maxlength="26" autocomplete="off"
                [ngModel]="holder()" (ngModelChange)="holder.set($event)" />
       </div>
 
-      @if (issueError()) { <p class="p-err"><span class="material-symbols-outlined">error</span>{{ issueError() }}</p> }
+      @if (issueError()) { <p class="p-err"><span class="material-symbols-outlined">error</span>{{ issueError() | t }}</p> }
 
       <button class="p-btn block" [disabled]="issuing() || !accountId()" (click)="issue()">
-        @if (issuing()) { <span class="p-spin"></span> Выпускаем… } @else { <span class="material-symbols-outlined">bolt</span> Выпустить карту }
+        @if (issuing()) { <span class="p-spin"></span> {{ 'Выпускаем…' | t }} } @else { <span class="material-symbols-outlined">bolt</span> {{ 'Выпустить карту' | t }} }
       </button>
     }
   </section>
 
   <aside class="preview">
-    <small class="pv-label">Так будет выглядеть карта</small>
+    <small class="pv-label">{{ 'Так будет выглядеть карта' | t }}</small>
     <div class="plastic big" [attr.data-brand]="brand()">
       <div class="pl-top"><span class="chipset"></span><span class="brand">{{ brand() === 'visa' ? 'VISA' : 'Mastercard' }}</span></div>
       <span class="pan">•••• •••• •••• ••••</span>
       <div class="row"><span>{{ holder().trim().toUpperCase() || 'CARDHOLDER NAME' }}</span><span>MM/YY</span></div>
     </div>
     <ul class="perks">
-      <li><span class="material-symbols-outlined">bolt</span>Готова сразу после выпуска</li>
-      <li><span class="material-symbols-outlined">ac_unit</span>Можно заморозить и разморозить</li>
-      <li><span class="material-symbols-outlined">lock</span>CVV показывается только один раз</li>
+      <li><span class="material-symbols-outlined">bolt</span>{{ 'Готова сразу после выпуска' | t }}</li>
+      <li><span class="material-symbols-outlined">ac_unit</span>{{ 'Можно заморозить и разморозить' | t }}</li>
+      <li><span class="material-symbols-outlined">lock</span>{{ 'CVV показывается только один раз' | t }}</li>
     </ul>
   </aside>
 </div>
 
-<div class="p-section"><h2>Мои карты</h2>@if (cards().length) { <small>{{ cards().length }} шт.</small> }</div>
+<div class="p-section"><h2>{{ 'Мои карты' | t }}</h2>@if (cards().length) { <small>{{ cards().length }} {{ 'шт.' | t }}</small> }</div>
 
 @if (loading()) {
   <div class="grid">
@@ -106,14 +106,14 @@
 } @else if (error()) {
   <div class="p-empty">
     <span class="material-symbols-outlined">cloud_off</span>
-    <p>{{ error() }}</p>
-    <button class="p-btn sm" (click)="load()">Повторить</button>
+    <p>{{ error() | t }}</p>
+    <button class="p-btn sm" (click)="load()">{{ 'Повторить' | t }}</button>
   </div>
 } @else if (cards().length === 0) {
   <div class="p-empty">
     <span class="material-symbols-outlined">credit_card_off</span>
-    <b>Карт пока нет</b>
-    <p>Выпустите первую виртуальную карту в форме выше.</p>
+    <b>{{ 'Карт пока нет' | t }}</b>
+    <p>{{ 'Выпустите первую виртуальную карту в форме выше.' | t }}</p>
   </div>
 } @else {
   <div class="grid">
@@ -124,7 +124,7 @@
             <span class="chipset"></span>
             <span class="status" [attr.data-status]="c.status">
               <span class="material-symbols-outlined">{{ c.status === 'active' ? 'check_circle' : c.status === 'frozen' ? 'ac_unit' : 'block' }}</span>
-              {{ STATUS[c.status] }}
+              {{ STATUS[c.status] | t }}
             </span>
             <span class="brand">{{ c.brand === 'visa' ? 'VISA' : 'Mastercard' }}</span>
           </div>
@@ -135,20 +135,20 @@
           <small><span class="material-symbols-outlined">account_balance_wallet</span>{{ accountLabel(c.account_id) }}</small>
           <div class="btns">
             @if (confirmId() === c.id) {
-              <span class="ask">Закрыть навсегда?</span>
-              <button class="p-btn-ghost danger" [disabled]="busy() === c.id" (click)="act(c, 'close')">Да, закрыть</button>
-              <button class="p-btn-ghost" (click)="confirmId.set(null)">Отмена</button>
+              <span class="ask">{{ 'Закрыть навсегда?' | t }}</span>
+              <button class="p-btn-ghost danger" [disabled]="busy() === c.id" (click)="act(c, 'close')">{{ 'Да, закрыть' | t }}</button>
+              <button class="p-btn-ghost" (click)="confirmId.set(null)">{{ 'Отмена' | t }}</button>
             } @else {
               @if (c.status === 'active') {
                 <button class="p-btn-ghost" [disabled]="busy() === c.id" (click)="act(c, 'freeze')">
-                  <span class="material-symbols-outlined">ac_unit</span>Заморозить</button>
+                  <span class="material-symbols-outlined">ac_unit</span>{{ 'Заморозить' | t }}</button>
               } @else if (c.status === 'frozen') {
                 <button class="p-btn-ghost" [disabled]="busy() === c.id" (click)="act(c, 'unfreeze')">
-                  <span class="material-symbols-outlined">sunny</span>Разморозить</button>
+                  <span class="material-symbols-outlined">sunny</span>{{ 'Разморозить' | t }}</button>
               }
               @if (c.status !== 'closed') {
                 <button class="p-btn-ghost danger" [disabled]="busy() === c.id" (click)="confirmId.set(c.id)">
-                  <span class="material-symbols-outlined">block</span>Закрыть</button>
+                  <span class="material-symbols-outlined">block</span>{{ 'Закрыть' | t }}</button>
               }
             }
           </div>

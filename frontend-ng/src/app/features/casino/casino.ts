@@ -9,6 +9,7 @@ import type { Account } from '../../core/api/models';
 import { formatMoney } from '../../shared/format-money';
 import { groupDigits } from '../../shared/money-ui';
 import { parseMoney } from '../../shared/parse-money';
+import { TPipe, t } from '../../core/i18n/i18n';
 
 /** Та же формула, что в бэкенде (apps/casino/fair.py): выплата костей = ставка * 99 / шанс. */
 export const payoutMinor = (amount: number, target: number) => Math.floor((amount * 99) / target);
@@ -32,7 +33,7 @@ type Game = 'slots' | 'dice';
 
 @Component({
   selector: 'app-casino',
-  imports: [DatePipe, RouterLink],
+  imports: [TPipe, DatePipe, RouterLink],
   templateUrl: './casino.html',
   styleUrls: ['../../shared/page-kit.scss', './casino.scss'],
 })
@@ -111,10 +112,10 @@ export class Casino implements OnInit, OnDestroy {
     const r = this.rules(), a = this.account(), m = this.amountMinor();
     if (!a) return 'Нужен активный счёт в тенге';
     if (m === null) return 'Введите ставку, например 500';
-    if (r && m < r.min_bet.amount_minor) return `Минимальная ставка ${formatMoney(r.min_bet.amount_minor, 'KZT')}`;
-    if (this.maxBet() && m > this.maxBet()) return `Максимальная ставка ${formatMoney(this.maxBet(), 'KZT')}`;
+    if (r && m < r.min_bet.amount_minor) return t('Минимальная ставка {sum}', { sum: formatMoney(r.min_bet.amount_minor, 'KZT') });
+    if (this.maxBet() && m > this.maxBet()) return t('Максимальная ставка {sum}', { sum: formatMoney(this.maxBet(), 'KZT') });
     if (m > a.balance.amount_minor) return 'На счёте недостаточно денег';
-    if (r && m > this.lossLeft()) return `Ставка больше остатка дневного лимита (${formatMoney(this.lossLeft(), 'KZT')})`;
+    if (r && m > this.lossLeft()) return t('Ставка больше остатка дневного лимита ({sum})', { sum: formatMoney(this.lossLeft(), 'KZT') });
     if (this.game() === 'dice' && r && this.win() > r.max_payout.amount_minor) return 'Выигрыш выше максимального, уменьшите ставку';
     return null;
   });
@@ -256,7 +257,7 @@ export class Casino implements OnInit, OnDestroy {
 
   private betError(e: unknown) {
     const p = problemOf(e);
-    if (p?.code === 'validation_error' && p.errors?.[0]) return `Проверьте данные: ${p.errors[0].message}`;
+    if (p?.code === 'validation_error' && p.errors?.[0]) return t('Проверьте данные: {msg}', { msg: p.errors[0].message ?? '' });
     return (p as { detail?: string } | null)?.detail ?? errorMessage(e);
   }
 }

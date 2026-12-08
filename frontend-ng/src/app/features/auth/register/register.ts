@@ -15,6 +15,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/api/api.service';
 import { errorMessage, problemOf } from '../../../core/api/errors';
 import { AuthBg } from '../../../shared/auth-bg/auth-bg';
+import { TPipe, t } from '../../../core/i18n/i18n';
 
 type Field = 'fullName' | 'email' | 'password';
 
@@ -26,7 +27,7 @@ const STRENGTH = ['', 'Слабый', 'Средний', 'Надёжный'];
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, AuthBg],
+  imports: [TPipe, ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, AuthBg],
   templateUrl: './register.html',
   styleUrl: './register.scss',
 })
@@ -85,7 +86,7 @@ export class Register {
     this.api.register({ email: email.trim(), password, full_name: fullName.trim() }).subscribe({
       next: () => {
         this.loading.set(false);
-        this.snack.open('Аккаунт создан. Теперь войдите.', 'OK', { duration: 5000 });
+        this.snack.open(t('Аккаунт создан. Теперь войдите.'), 'OK', { duration: 5000 });
         this.router.navigateByUrl('/login');
       },
       error: (e: unknown) => {

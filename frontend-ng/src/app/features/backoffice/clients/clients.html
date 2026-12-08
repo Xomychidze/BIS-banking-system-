@@ -1,7 +1,7 @@
 <div class="space-y-6">
   <div>
-    <h1 class="page-title">Клиенты</h1>
-    <p class="subtitle">Список зарегистрированных клиентов банка</p>
+    <h1 class="page-title">{{ 'Клиенты' | t }}</h1>
+    <p class="subtitle">{{ 'Список зарегистрированных клиентов банка' | t }}</p>
   </div>
 
   <form class="search" (ngSubmit)="load()">
@@ -9,16 +9,16 @@
       type="search"
       name="q"
       [(ngModel)]="q"
-      placeholder="Поиск по email"
-      aria-label="Поиск по email"
+      [placeholder]="'Поиск по email' | t"
+      [attr.aria-label]="'Поиск по email' | t"
     />
     <button mat-stroked-button type="submit" [disabled]="loading()">
-      Найти
+      {{ 'Найти' | t }}
     </button>
   </form>
 
   @if (error()) {
-    <p class="err">{{ error() }}</p>
+    <p class="err">{{ error() | t }}</p>
   }
 
   <div class="table-card">
@@ -26,10 +26,10 @@
       <thead>
         <tr>
           <th>Email</th>
-          <th>Имя</th>
-          <th>Роль</th>
-          <th>Статус KYC</th>
-          <th>Дата регистрации</th>
+          <th>{{ 'Имя' | t }}</th>
+          <th>{{ 'Роль' | t }}</th>
+          <th>{{ 'Статус KYC' | t }}</th>
+          <th>{{ 'Дата регистрации' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -44,7 +44,7 @@
         } @empty {
           <tr>
             <td colspan="5" class="empty">
-              {{ loading() ? 'Загрузка...' : 'Клиенты не найдены' }}
+              {{ loading() ? ('Загрузка...' | t) : ('Клиенты не найдены' | t) }}
             </td>
           </tr>
         }

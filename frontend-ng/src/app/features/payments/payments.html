@@ -1,17 +1,17 @@
 <header class="p-hero">
   <div>
-    <h1>Платежи</h1>
-    <p>Мобильная связь, коммунальные услуги, интернет, налоги и многое другое в одном месте.</p>
+    <h1>{{ 'Платежи' | t }}</h1>
+    <p>{{ 'Мобильная связь, коммунальные услуги, интернет, налоги и многое другое в одном месте.' | t }}</p>
   </div>
   <span class="p-hero-icon"><span class="material-symbols-outlined">receipt_long</span></span>
 </header>
 
-<div class="p-section"><h2>Категории</h2></div>
+<div class="p-section"><h2>{{ 'Категории' | t }}</h2></div>
 <div class="cats">
   @for (c of categories; track c.id) {
     <button type="button" class="p-tile cat" [style.--c]="c.color" [class.on]="catId() === c.id" (click)="choose(c.id)">
       <span class="p-ico"><span class="material-symbols-outlined">{{ c.icon }}</span></span>
-      <b>{{ c.title }}</b>
+      <b>{{ c.title | t }}</b>
     </button>
   }
 </div>
@@ -20,27 +20,27 @@
   <form class="p-panel" (ngSubmit)="pay()">
     <div class="p-panel-head">
       <span class="p-ico" [style.--c]="cat().color"><span class="material-symbols-outlined">{{ cat().icon }}</span></span>
-      <h3>{{ cat().title }}</h3>
-      <span class="p-badge soon"><span class="material-symbols-outlined">schedule</span>Скоро</span>
+      <h3>{{ cat().title | t }}</h3>
+      <span class="p-badge soon"><span class="material-symbols-outlined">schedule</span>{{ 'Скоро' | t }}</span>
     </div>
 
     <div class="p-field">
-      <span>Поставщик</span>
+      <span>{{ 'Поставщик' | t }}</span>
       <div class="p-chips">
         @for (p of cat().providers; track p) {
-          <button type="button" [class.on]="provider() === p" (click)="provider.set(p)">{{ p }}</button>
+          <button type="button" [class.on]="provider() === p" (click)="provider.set(p)">{{ p | t }}</button>
         }
       </div>
     </div>
 
     <div class="p-field">
-      <label for="pm-req">{{ cat().field.label }}</label>
+      <label for="pm-req">{{ cat().field.label | t }}</label>
       <input id="pm-req" class="p-input" name="req" autocomplete="off" [attr.inputmode]="cat().field.numeric ? 'numeric' : 'text'"
-             [placeholder]="cat().field.placeholder" [ngModel]="requisite()" (ngModelChange)="requisite.set($event)" />
+             [placeholder]="cat().field.placeholder | t" [ngModel]="requisite()" (ngModelChange)="requisite.set($event)" />
     </div>
 
     <div class="p-field">
-      <label for="pm-amount">Сумма</label>
+      <label for="pm-amount">{{ 'Сумма' | t }}</label>
       <div class="p-amount" [class.bad]="amountText() !== '' && minor() === null">
         <input id="pm-amount" name="amount" inputmode="decimal" placeholder="0" autocomplete="off"
                [ngModel]="amountText()" (ngModelChange)="amountText.set($event)" />
@@ -54,7 +54,7 @@
     </div>
 
     <div class="p-field">
-      <label for="pm-from">Списать со счёта</label>
+      <label for="pm-from">{{ 'Списать со счёта' | t }}</label>
       @if (active().length) {
         <select id="pm-from" class="p-select" name="from" [ngModel]="fromId()" (ngModelChange)="fromId.set($event)">
           @for (a of active(); track a.id) {
@@ -62,34 +62,33 @@
           }
         </select>
       } @else {
-        <p class="p-hint warn"><span class="material-symbols-outlined">info</span>Нужен активный счёт в тенге. Откройте его на <a routerLink="/">главной</a>.</p>
+        <p class="p-hint warn"><span class="material-symbols-outlined">info</span>{{ 'Нужен активный счёт в тенге. Откройте его на' | t }} <a routerLink="/">{{ 'главной' | t }}</a>.</p>
       }
     </div>
 
     <button class="p-btn block" type="submit" [disabled]="!ready()">
       <span class="material-symbols-outlined">payments</span>
-      Оплатить{{ minor() ? ' ' + formatMoney(minor()!, 'KZT') : '' }}
+      {{ 'Оплатить' | t }}{{ minor() ? ' ' + formatMoney(minor()!, 'KZT') : '' }}
     </button>
   </form>
 
   <aside class="aside">
     <p class="p-hint warn">
       <span class="material-symbols-outlined">construction</span>
-      Оплата услуг сейчас в разработке: форму можно заполнить, но деньги не списываются.
-      Перевести деньги уже можно в разделе <a routerLink="/transfer">«Переводы»</a>.
+      {{ 'Оплата услуг сейчас в разработке: форму можно заполнить, но деньги не списываются. Перевести деньги уже можно в разделе' | t }} <a routerLink="/transfer">{{ '«Переводы»' | t }}</a>.
     </p>
 
     <div class="p-panel">
-      <div class="p-panel-head"><span class="p-ico" style="--c:#fbbf24"><span class="material-symbols-outlined">star</span></span><h3>Шаблоны</h3></div>
+      <div class="p-panel-head"><span class="p-ico" style="--c:#fbbf24"><span class="material-symbols-outlined">star</span></span><h3>{{ 'Шаблоны' | t }}</h3></div>
       <div class="p-empty slim">
         <span class="material-symbols-outlined">bookmark_add</span>
-        <p>Сохраняйте частые платежи, чтобы оплачивать их в одно касание.</p>
+        <p>{{ 'Сохраняйте частые платежи, чтобы оплачивать их в одно касание.' | t }}</p>
       </div>
     </div>
 
     <div class="p-panel">
-      <div class="p-panel-head"><span class="p-ico" style="--c:#3b82f6"><span class="material-symbols-outlined">event_repeat</span></span><h3>Автоплатежи</h3></div>
-      <p class="p-muted">Связь и коммуналка будут оплачиваться сами в нужный день. Больше никаких пени.</p>
+      <div class="p-panel-head"><span class="p-ico" style="--c:#3b82f6"><span class="material-symbols-outlined">event_repeat</span></span><h3>{{ 'Автоплатежи' | t }}</h3></div>
+      <p class="p-muted">{{ 'Связь и коммуналка будут оплачиваться сами в нужный день. Больше никаких пени.' | t }}</p>
     </div>
   </aside>
 </div>

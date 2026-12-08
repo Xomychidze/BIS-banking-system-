@@ -9,13 +9,14 @@ import { StaffCounters } from '../../../core/staff-counters.service';
 import { formatMoney } from '../../../shared/format-money';
 import type { DemoClock, FraudCase } from '../fraud.model';
 import type { KycApplication } from '../kyc.model';
+import { TPipe, t } from '../../../core/i18n/i18n';
 
 const SHOW = 5;
 
 /** «Обзор» бэк-офиса: что ждёт решения прямо сейчас, самые старые дела сверху. */
 @Component({
   selector: 'app-bo-overview',
-  imports: [DatePipe, RouterLink],
+  imports: [TPipe, DatePipe, RouterLink],
   templateUrl: './overview.html',
   styleUrl: './overview.scss',
 })
@@ -64,11 +65,16 @@ export class Overview implements OnInit {
 
   /** «3 ч», «2 дн.»: сколько дело ждёт решения. */
   waiting(iso: string) {
-    const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-    if (min < 60) return `${min} мин`;
+    const min = this.ageMinutes(iso);
+    if (min < 60) return t('{n} мин', { n: min });
     const h = Math.round(min / 60);
-    return h < 24 ? `${h} ч` : `${Math.round(h / 24)} дн.`;
+    return h < 24 ? t('{n} ч', { n: h }) : t('{n} дн.', { n: Math.round(h / 24) });
   }
+
+  /** Ждёт решения больше суток. */
+  isOld(iso: string) { return this.ageMinutes(iso) >= 60 * 24 - 30; }
+
+  private ageMinutes(iso: string) { return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); }
 
   tail(id: string) { return '•••• ' + id.replace(/-/g, '').slice(-4); }
 }

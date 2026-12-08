@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme.service';
+import { LANGS, TPipe, lang, setLang } from '../../core/i18n/i18n';
 
 const ROLE = { client: 'Клиент', operator: 'Оператор', admin: 'Администратор' } as const;
 const KYC = {
@@ -16,7 +17,7 @@ const PREFS_KEY = 'nurbank.prefs';
 
 @Component({
   selector: 'app-settings',
-  imports: [RouterLink],
+  imports: [TPipe, RouterLink],
   templateUrl: './settings.html',
   styleUrls: ['../../shared/page-kit.scss', './settings.scss'],
 })
@@ -25,6 +26,9 @@ export class Settings {
   protected theme = inject(ThemeService);
   private router = inject(Router);
   protected readonly ROLE = ROLE;
+  protected readonly langs = LANGS;
+  protected readonly lang = lang;
+  protected readonly setLang = setLang;
 
   user = this.auth.user;
   kyc = computed(() => KYC[this.user()?.kyc_status ?? 'none']);

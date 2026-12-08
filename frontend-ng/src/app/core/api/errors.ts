@@ -1,3 +1,4 @@
+import { t } from '../i18n/i18n';
 import { HttpErrorResponse } from '@angular/common/http';
 import type { Problem } from './models';
 
@@ -35,6 +36,6 @@ export function problemOf(err: unknown): Problem | null {
 
 export function errorMessage(err: unknown): string {
   const p = problemOf(err);
-  if (p) return MESSAGES[p.code] ?? p.detail ?? p.title;
-  return 'Нет связи с сервером';
+  if (p) return MESSAGES[p.code] ? t(MESSAGES[p.code]) : p.detail ?? p.title;
+  return t('Нет связи с сервером');
 }

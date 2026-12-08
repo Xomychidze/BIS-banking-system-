@@ -6,6 +6,7 @@ import type { Account } from '../../core/api/models';
 import { formatMoney } from '../../shared/format-money';
 import { createToast, groupDigits } from '../../shared/money-ui';
 import { parseMoney } from '../../shared/parse-money';
+import { TPipe, t } from '../../core/i18n/i18n';
 
 interface Category {
   id: string;
@@ -45,7 +46,7 @@ const CATEGORIES: Category[] = [
 
 @Component({
   selector: 'app-payments',
-  imports: [FormsModule, RouterLink],
+  imports: [TPipe, FormsModule, RouterLink],
   templateUrl: './payments.html',
   styleUrls: ['../../shared/page-kit.scss', './payments.scss'],
 })
@@ -88,6 +89,6 @@ export class Payments implements OnInit {
 
   pay() {
     if (!this.ready()) return;
-    this.toast.show('Оплата услуг появится в следующей версии. Сейчас можно сделать перевод на карту.');
+    this.toast.show(t('Оплата услуг появится в следующей версии. Сейчас можно сделать перевод на карту.'));
   }
 }

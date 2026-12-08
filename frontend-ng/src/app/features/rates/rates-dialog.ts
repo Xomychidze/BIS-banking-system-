@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { MatDialogModule } from '@angular/material/dialog';
+import { TPipe, locale } from '../../core/i18n/i18n';
 
 type Mode = 'online' | 'cash';
 
@@ -26,7 +27,7 @@ const getFmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 
 @Component({
   selector: 'app-rates-dialog',
-  imports: [MatDialogModule],
+  imports: [TPipe, MatDialogModule],
   templateUrl: './rates-dialog.html',
   styleUrl: './rates-dialog.scss',
 })
@@ -34,7 +35,8 @@ export class RatesDialog {
   mode = signal<Mode>('online');
   amount = signal(100_000);
 
-  updated = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+  private readonly openedAt = new Date();
+  updated = computed(() => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(this.openedAt));
 
   /** насколько онлайн выгоднее наличных, % */
   saving = ((SPREAD.cash - SPREAD.online) * 100).toFixed(1).replace('.', ',');

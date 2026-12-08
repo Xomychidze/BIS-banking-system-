@@ -6,6 +6,7 @@ import { StaffCounters } from '../../../core/staff-counters.service';
 import { errorMessage } from '../../../core/api/errors';
 import { formatMoney } from '../../../shared/format-money';
 import { FraudCase, FraudStatus } from '../fraud.model';
+import { TPipe } from '../../../core/i18n/i18n';
 
 const STATUS_LABEL: Record<FraudStatus, string> = {
   pending: 'Ожидает решения',
@@ -15,7 +16,7 @@ const STATUS_LABEL: Record<FraudStatus, string> = {
 
 @Component({
   selector: 'app-fraud-queue',
-  imports: [DatePipe, MatButtonModule],
+  imports: [TPipe, DatePipe, MatButtonModule],
   templateUrl: './fraud-queue.html',
   styleUrl: './fraud-queue.scss',
 })

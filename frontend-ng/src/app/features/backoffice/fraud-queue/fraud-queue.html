@@ -1,25 +1,25 @@
 <div class="space-y-6">
   <div>
-    <h1 class="page-title">Антифрод</h1>
-    <p class="subtitle">Переводы, задержанные системой безопасности. Деньги клиента зарезервированы: отпустите перевод или отклоните.</p>
+    <h1 class="page-title">{{ 'Антифрод' | t }}</h1>
+    <p class="subtitle">{{ 'Переводы, задержанные системой безопасности. Деньги клиента зарезервированы: отпустите перевод или отклоните.' | t }}</p>
     <div class="tabs">
       @for (t of tabs; track t.id) {
-        <button type="button" class="tab" [class.on]="tab() === t.id" (click)="setTab(t.id)">{{ t.label }}</button>
+        <button type="button" class="tab" [class.on]="tab() === t.id" (click)="setTab(t.id)">{{ t.label | t }}</button>
       }
-      <button mat-stroked-button (click)="load()" [disabled]="loading()">Обновить</button>
+      <button mat-stroked-button (click)="load()" [disabled]="loading()">{{ 'Обновить' | t }}</button>
     </div>
   </div>
-  @if (error()) { <p class="err">{{ error() }}</p> }
+  @if (error()) { <p class="err">{{ error() | t }}</p> }
 
   <div class="table-card">
     <table>
       <thead>
         <tr>
-          <th>Перевод</th>
-          <th>Балл</th>
-          <th>Причины</th>
-          <th>Статус</th>
-          <th class="text-right">Решение</th>
+          <th>{{ 'Перевод' | t }}</th>
+          <th>{{ 'Балл' | t }}</th>
+          <th>{{ 'Причины' | t }}</th>
+          <th>{{ 'Статус' | t }}</th>
+          <th class="text-right">{{ 'Решение' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -34,21 +34,21 @@
             <td><span class="score">{{ c.score }}</span></td>
             <td>
               <ul class="reasons">
-                @for (r of c.reasons; track r.code) { <li>{{ r.message }}</li> }
+                @for (r of c.reasons; track r.code) { <li>{{ r.message | t }}</li> }
               </ul>
             </td>
             <td>
-              <span class="chip" [class]="'chip ' + c.status">{{ label(c.status) }}</span>
+              <span class="chip" [class]="'chip ' + c.status">{{ label(c.status) | t }}</span>
               @if (c.decision_note) { <div class="email">{{ c.decision_note }}</div> }
             </td>
             <td class="text-right">
               @if (c.status === 'pending') {
                 <div class="act">
-                  <input type="text" maxlength="255" placeholder="Заметка (необязательно)"
+                  <input type="text" maxlength="255" [placeholder]="'Заметка (необязательно)' | t"
                          [value]="notes()[c.id] ?? ''" (input)="setNote(c.id, $any($event.target).value)" />
                   <div class="btns">
-                    <button mat-stroked-button [disabled]="busy() === c.id" (click)="decide(c, 'reject')">Отклонить</button>
-                    <button mat-flat-button [disabled]="busy() === c.id" (click)="decide(c, 'release')">Отпустить</button>
+                    <button mat-stroked-button [disabled]="busy() === c.id" (click)="decide(c, 'reject')">{{ 'Отклонить' | t }}</button>
+                    <button mat-flat-button [disabled]="busy() === c.id" (click)="decide(c, 'release')">{{ 'Отпустить' | t }}</button>
                   </div>
                 </div>
               } @else if (c.decided_at) {
@@ -57,7 +57,7 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="5" class="empty">{{ loading() ? 'Загрузка…' : 'Здесь пока пусто' }}</td></tr>
+          <tr><td colspan="5" class="empty">{{ loading() ? ('Загрузка…' | t) : ('Здесь пока пусто' | t) }}</td></tr>
         }
       </tbody>
     </table>
