@@ -1,12 +1,12 @@
 <header class="p-hero">
   <div>
-    <h1>Блокчейн банка</h1>
-    <p>Каждая проводка попадает в блок. Хэш блока включает хэш предыдущего, поэтому тихо переписать историю нельзя: проверка это покажет.</p>
+    <h1>{{ 'Блокчейн банка' | t }}</h1>
+    <p>{{ 'Каждая проводка попадает в блок. Хэш блока включает хэш предыдущего, поэтому тихо переписать историю нельзя: проверка это покажет.' | t }}</p>
     @if (state(); as s) {
       <div class="p-hero-stats">
-        <div><small>Высота цепочки</small><b>{{ s.height }}</b></div>
-        <div><small>Ждут запечатывания</small><b>{{ s.pending_postings }}</b></div>
-        <div><small>Хэш головы</small><b class="mono">{{ short(s.head_hash) }}</b></div>
+        <div><small>{{ 'Высота цепочки' | t }}</small><b>{{ s.height }}</b></div>
+        <div><small>{{ 'Ждут запечатывания' | t }}</small><b>{{ s.pending_postings }}</b></div>
+        <div><small>{{ 'Хэш головы' | t }}</small><b class="mono">{{ short(s.head_hash) }}</b></div>
       </div>
     }
   </div>
@@ -14,55 +14,55 @@
 </header>
 
 @if (error()) {
-  <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() }}
-    <button class="p-btn-ghost" (click)="load()">Повторить</button></p>
+  <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() | t }}
+    <button class="p-btn-ghost" (click)="load()">{{ 'Повторить' | t }}</button></p>
 }
 
 <section class="card">
   <div class="row">
-    <div><h2>Проверка целостности</h2>
-      <p class="hint">Банк пересчитывает все блоки из проводок: корни Меркла, хэши и связи.</p></div>
-    <button class="p-btn" (click)="verify()" [disabled]="verifying()">{{ verifying() ? 'Проверяем…' : 'Проверить цепочку' }}</button>
+    <div><h2>{{ 'Проверка целостности' | t }}</h2>
+      <p class="hint">{{ 'Банк пересчитывает все блоки из проводок: корни Меркла, хэши и связи.' | t }}</p></div>
+    <button class="p-btn" (click)="verify()" [disabled]="verifying()">{{ verifying() ? ('Проверяем…' | t) : ('Проверить цепочку' | t) }}</button>
   </div>
   @if (report(); as r) {
     <div class="verdict" [class.bad]="!r.ok" role="status">
       <span class="material-symbols-outlined">{{ r.ok ? 'verified' : 'gpp_bad' }}</span>
       <div>
-        <b>{{ r.ok ? 'Цепочка цела' : 'Найдена подделка на блоке ' + r.first_bad_height }}</b>
-        <small>Проверено блоков: {{ r.blocks_checked }}, высота {{ r.head_height }}</small>
-        @for (p of r.problems; track p.height) { <small>Блок {{ p.height }}: {{ p.problems.join('; ') }}</small> }
+        <b>{{ r.ok ? ('Цепочка цела' | t) : ('Найдена подделка на блоке {n}' | t: { n: r.first_bad_height }) }}</b>
+        <small>{{ 'Проверено блоков:' | t }} {{ r.blocks_checked }}{{ ', высота' | t }} {{ r.head_height }}</small>
+        @for (p of r.problems; track p.height) { <small>{{ 'Блок' | t }} {{ p.height }}: {{ p.problems.join('; ') }}</small> }
       </div>
     </div>
   }
 </section>
 
 <section class="card">
-  <h2>Квитанция перевода</h2>
-  <p class="hint">Вставьте id своего перевода. Покажем проводки, путь Меркла и блок, в котором он записан.</p>
+  <h2>{{ 'Квитанция перевода' | t }}</h2>
+  <p class="hint">{{ 'Вставьте id своего перевода. Покажем проводки, путь Меркла и блок, в котором он записан.' | t }}</p>
   <div class="row">
-    <input type="text" placeholder="id перевода (uuid)" [value]="transferId()" (input)="transferId.set($any($event.target).value)" (keyup.enter)="getProof()" />
-    <button class="p-btn" (click)="getProof()" [disabled]="!transferId().trim() || proving()">Найти</button>
+    <input type="text" [placeholder]="'id перевода (uuid)' | t" [value]="transferId()" (input)="transferId.set($any($event.target).value)" (keyup.enter)="getProof()" />
+    <button class="p-btn" (click)="getProof()" [disabled]="!transferId().trim() || proving()">{{ 'Найти' | t }}</button>
   </div>
-  @if (proofError()) { <p class="p-err" role="alert">{{ proofError() }}</p> }
+  @if (proofError()) { <p class="p-err" role="alert">{{ proofError() | t }}</p> }
   @if (proof(); as p) {
     <div class="verdict" [class.bad]="!p.verified" role="status">
       <span class="material-symbols-outlined">{{ p.verified ? 'verified' : 'gpp_bad' }}</span>
       <div>
-        <b>{{ p.verified ? 'Перевод входит в блок ' + p.block.height : 'Путь Меркла не сходится' }}</b>
-        <small>Проводок: {{ p.postings.length }}, корень блока {{ short(p.block.merkle_root) }}</small>
+        <b>{{ p.verified ? ('Перевод входит в блок {n}' | t: { n: p.block.height }) : ('Путь Меркла не сходится' | t) }}</b>
+        <small>{{ 'Проводок:' | t }} {{ p.postings.length }}{{ ', корень блока' | t }} {{ short(p.block.merkle_root) }}</small>
       </div>
     </div>
     <ul class="posts">
       @for (x of p.postings; track x.posting_id) {
-        <li><span>проводка {{ x.posting_id }}</span><span class="mono">{{ short(x.leaf_hash) }}</span>
-          <span class="p-badge" [class.bad]="!x.verified">{{ x.verified ? 'сходится' : 'ошибка' }}</span></li>
+        <li><span>{{ 'проводка' | t }} {{ x.posting_id }}</span><span class="mono">{{ short(x.leaf_hash) }}</span>
+          <span class="p-badge" [class.bad]="!x.verified">{{ x.verified ? ('сходится' | t) : ('ошибка' | t) }}</span></li>
       }
     </ul>
   }
 </section>
 
-<div class="p-section"><h2>Последние блоки</h2>
-  <button class="p-btn-ghost" (click)="load()" [disabled]="loading()"><span class="material-symbols-outlined">refresh</span>Обновить</button>
+<div class="p-section"><h2>{{ 'Последние блоки' | t }}</h2>
+  <button class="p-btn-ghost" (click)="load()" [disabled]="loading()"><span class="material-symbols-outlined">refresh</span>{{ 'Обновить' | t }}</button>
 </div>
 @if (state(); as s) {
   <div class="blocks">
@@ -70,11 +70,11 @@
       <article class="block">
         <div class="h">#{{ b.height }}</div>
         <div class="b-body">
-          <span><small>Хэш</small> <span class="mono" [title]="b.block_hash">{{ short(b.block_hash) }}</span>
-            <button class="p-btn-ghost sm" (click)="copy(b.block_hash)" aria-label="Скопировать хэш"><span class="material-symbols-outlined">content_copy</span></button></span>
-          <span><small>Предыдущий</small> <span class="mono" [title]="b.prev_hash">{{ short(b.prev_hash) }}</span></span>
-          <span><small>Корень Меркла</small> <span class="mono" [title]="b.merkle_root">{{ short(b.merkle_root) }}</span></span>
-          <small>{{ b.postings_count }} проводок · {{ b.sealed_at | date: 'dd.MM.yyyy HH:mm:ss' }}</small>
+          <span><small>{{ 'Хэш' | t }}</small> <span class="mono" [title]="b.block_hash">{{ short(b.block_hash) }}</span>
+            <button class="p-btn-ghost sm" (click)="copy(b.block_hash)" [attr.aria-label]="'Скопировать хэш' | t"><span class="material-symbols-outlined">content_copy</span></button></span>
+          <span><small>{{ 'Предыдущий' | t }}</small> <span class="mono" [title]="b.prev_hash">{{ short(b.prev_hash) }}</span></span>
+          <span><small>{{ 'Корень Меркла' | t }}</small> <span class="mono" [title]="b.merkle_root">{{ short(b.merkle_root) }}</span></span>
+          <small>{{ b.postings_count }} {{ 'проводок ·' | t }} {{ b.sealed_at | date: 'dd.MM.yyyy HH:mm:ss' }}</small>
         </div>
       </article>
     }

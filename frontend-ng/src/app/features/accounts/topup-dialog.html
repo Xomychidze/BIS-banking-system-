@@ -3,38 +3,38 @@
     <div class="title">
       <span class="ico"><span class="material-symbols-outlined">add_card</span></span>
       <div>
-        <h2>Пополнение счёта</h2>
-        <p class="sub">{{ name }} · •••• {{ last4 }}</p>
+        <h2>{{ 'Пополнение счёта' | t }}</h2>
+        <p class="sub">{{ name | t }} · •••• {{ last4 }}</p>
       </div>
     </div>
-    <button type="button" class="close" mat-dialog-close aria-label="Закрыть">
+    <button type="button" class="close" mat-dialog-close [attr.aria-label]="'Закрыть' | t">
       <span class="material-symbols-outlined">close</span>
     </button>
   </header>
 
   <section class="bal">
     <div class="bal-row">
-      <span class="lbl">Текущий баланс</span>
+      <span class="lbl">{{ 'Текущий баланс' | t }}</span>
       <span class="cur">{{ data.currency }}</span>
     </div>
     <b class="bal-sum">{{ fmt(data.balance.amount_minor) }}</b>
     @if (valid()) {
       <span class="after">
         <span class="material-symbols-outlined">trending_up</span>
-        После пополнения: <b>{{ fmt(data.balance.amount_minor + (minor() ?? 0)) }}</b>
+        {{ 'После пополнения:' | t }} <b>{{ fmt(data.balance.amount_minor + (minor() ?? 0)) }}</b>
       </span>
     }
   </section>
 
   <div class="field">
-    <label for="topup-amount">Сумма пополнения</label>
+    <label for="topup-amount">{{ 'Сумма пополнения' | t }}</label>
     <div class="amount" [class.bad]="invalid()">
       <input id="topup-amount" inputmode="decimal" autocomplete="off" placeholder="0" autofocus
              [ngModel]="text()" (ngModelChange)="changed($event)" (keydown.enter)="go()" />
       <span class="sym">{{ symbol }}</span>
     </div>
     @if (invalid()) {
-      <p class="field-err">Введите сумму числом, например 5 000 или 1 500,50</p>
+      <p class="field-err">{{ 'Введите сумму числом, например 5 000 или 1 500,50' | t }}</p>
     }
   </div>
 
@@ -46,19 +46,19 @@
 
   <p class="hint">
     <span class="material-symbols-outlined">info</span>
-    Демо-режим: деньги зачисляются из кассы банка, реальные средства не списываются.
+    {{ 'Демо-режим: деньги зачисляются из кассы банка, реальные средства не списываются.' | t }}
   </p>
 
   @if (error()) {
-    <p class="err"><span class="material-symbols-outlined">error</span>{{ error() }}</p>
+    <p class="err"><span class="material-symbols-outlined">error</span>{{ error() | t }}</p>
   }
 
   <button type="button" class="go" [disabled]="loading() || !valid()" (click)="go()">
     @if (loading()) {
-      <span class="spin"></span> Зачисляем…
+      <span class="spin"></span> {{ 'Зачисляем…' | t }}
     } @else {
       <span class="material-symbols-outlined">south_west</span>
-      Пополнить{{ valid() ? ' на ' + fmt(minor()!) : '' }}
+      {{ valid() ? ('Пополнить на {sum}' | t: { sum: fmt(minor()!) }) : ('Пополнить' | t) }}
     }
   </button>
 </div>

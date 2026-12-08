@@ -1,5 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { MatDialogModule } from '@angular/material/dialog';
+import { TPipe, plural, t } from '../../core/i18n/i18n';
 
 type Mode = 'deposit' | 'loan';
 type LoanType = 'annuity' | 'diff';
@@ -7,14 +8,10 @@ type LoanType = 'annuity' | 'diff';
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Number.isFinite(v) ? v : min));
 const nf = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
-const plural = (n: number, f: [string, string, string]) => {
-  const a = n % 100, b = n % 10;
-  return a > 10 && a < 20 ? f[2] : b === 1 ? f[0] : b > 1 && b < 5 ? f[1] : f[2];
-};
 
 @Component({
   selector: 'app-calculator-dialog',
-  imports: [MatDialogModule],
+  imports: [TPipe, MatDialogModule],
   templateUrl: './calculator-dialog.html',
   styleUrl: './calculator-dialog.scss',
 })
@@ -72,8 +69,8 @@ export class CalculatorDialog {
     const m = Math.round(n), y = Math.floor(m / 12), r = m % 12;
     const parts = [
       y ? `${y} ${plural(y, ['год', 'года', 'лет'])}` : '',
-      r ? `${r} мес.` : '',
+      r ? t('{m} мес.', { m: r }) : '',
     ].filter(Boolean);
-    return parts.join(' ') || '0 мес.';
+    return parts.join(' ') || t('{m} мес.', { m: 0 });
   }
 }

@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "gen:api": "openapi-typescript ../openapi.yaml -o src/app/core/api/schema.d.ts",
+    "i18n:check": "node scripts/i18n-check.mjs",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",

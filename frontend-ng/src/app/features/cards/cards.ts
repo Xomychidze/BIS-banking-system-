@@ -6,12 +6,13 @@ import { errorMessage } from '../../core/api/errors';
 import type { Account, Card, CardIssued } from '../../core/api/models';
 import { formatCardNumber } from '../../shared/card-number';
 import { formatMoney } from '../../shared/format-money';
+import { TPipe } from '../../core/i18n/i18n';
 
 const STATUS = { active: 'Активна', frozen: 'Заморожена', closed: 'Закрыта' } as const;
 
 @Component({
   selector: 'app-cards',
-  imports: [FormsModule, RouterLink],
+  imports: [TPipe, FormsModule, RouterLink],
   templateUrl: './cards.html',
   styleUrls: ['../../shared/page-kit.scss', './cards.scss'],
 })

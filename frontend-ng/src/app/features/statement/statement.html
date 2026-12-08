@@ -1,10 +1,10 @@
 <div class="p-section">
   <div>
-    <h2 class="title">Выписка по счёту</h2>
-    <small>Все пополнения и списания с остатком после каждой операции</small>
+    <h2 class="title">{{ 'Выписка по счёту' | t }}</h2>
+    <small>{{ 'Все пополнения и списания с остатком после каждой операции' | t }}</small>
   </div>
   <button class="p-btn-ghost" (click)="reload()" [disabled]="loading() || !accountId()">
-    <span class="material-symbols-outlined">refresh</span>Обновить
+    <span class="material-symbols-outlined">refresh</span>{{ 'Обновить' | t }}
   </button>
 </div>
 
@@ -13,17 +13,17 @@
 } @else if (accounts().length === 0 && !error()) {
   <div class="p-empty">
     <span class="material-symbols-outlined">account_balance_wallet</span>
-    <b>Счетов пока нет</b>
-    <p>Откройте счёт на главной странице, и здесь появятся все операции по нему.</p>
-    <a class="p-btn sm" routerLink="/">На главную</a>
+    <b>{{ 'Счетов пока нет' | t }}</b>
+    <p>{{ 'Откройте счёт на главной странице, и здесь появятся все операции по нему.' | t }}</p>
+    <a class="p-btn sm" routerLink="/">{{ 'На главную' | t }}</a>
   </div>
 } @else {
-  <div class="accs" role="tablist" aria-label="Счёт">
+  <div class="accs" role="tablist" [attr.aria-label]="'Счёт' | t">
     @for (a of accounts(); track a.id) {
       <button type="button" role="tab" class="acc" [class.on]="a.id === accountId()" [attr.aria-selected]="a.id === accountId()"
               (click)="select(a.id)">
         <span class="cur">{{ a.currency }}</span>
-        <span class="meta"><small>{{ tail(a) }}{{ a.status === 'frozen' ? ' · заморожен' : '' }}</small>
+        <span class="meta"><small>{{ tail(a) }}{{ a.status === 'frozen' ? (' · заморожен' | t) : '' }}</small>
           <b>{{ money(a.balance.amount_minor, a.balance.currency) }}</b></span>
       </button>
     }
@@ -31,17 +31,17 @@
 }
 
 @if (error()) {
-  <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() }}
-    <button class="p-btn-ghost retry" (click)="accounts().length ? reload() : loadAccounts()">Повторить</button>
+  <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() | t }}
+    <button class="p-btn-ghost retry" (click)="accounts().length ? reload() : loadAccounts()">{{ 'Повторить' | t }}</button>
   </p>
 }
 
 @if (account(); as acc) {
   <div class="bar">
-    <div class="p-seg" role="group" aria-label="Фильтр операций">
-      <button type="button" [class.on]="filter() === 'all'" (click)="filter.set('all')">Все</button>
-      <button type="button" [class.on]="filter() === 'in'" (click)="filter.set('in')">Поступления</button>
-      <button type="button" [class.on]="filter() === 'out'" (click)="filter.set('out')">Списания</button>
+    <div class="p-seg" role="group" [attr.aria-label]="'Фильтр операций' | t">
+      <button type="button" [class.on]="filter() === 'all'" (click)="filter.set('all')">{{ 'Все' | t }}</button>
+      <button type="button" [class.on]="filter() === 'in'" (click)="filter.set('in')">{{ 'Поступления' | t }}</button>
+      <button type="button" [class.on]="filter() === 'out'" (click)="filter.set('out')">{{ 'Списания' | t }}</button>
     </div>
     @if (items().length) {
       <div class="sums">
@@ -56,17 +56,17 @@
       @for (i of [1, 2, 3, 4, 5]; track i) { <div class="row sk"></div> }
     } @else {
       @for (g of groups(); track g.day) {
-        <h3 class="day">{{ g.label }}</h3>
+        <h3 class="day">{{ g.label | t }}</h3>
         @for (e of g.rows; track e.id) {
           <div class="row">
             <span class="ic" [class.out]="KIND[e.kind].out"><span class="material-symbols-outlined">{{ KIND[e.kind].icon }}</span></span>
             <div class="desc">
-              <b>{{ text(e) }}</b>
-              <small>{{ KIND[e.kind].label }} · {{ e.created_at | date: 'HH:mm' }}</small>
+              <b>{{ text(e) | t }}</b>
+              <small>{{ KIND[e.kind].label | t }} · {{ e.created_at | date: 'HH:mm' }}</small>
             </div>
             <div class="nums">
               <b [class.in]="!KIND[e.kind].out">{{ signed(e) }}</b>
-              <small>Остаток {{ money(e.balance_after.amount_minor, e.balance_after.currency) }}</small>
+              <small>{{ 'Остаток' | t }} {{ money(e.balance_after.amount_minor, e.balance_after.currency) }}</small>
             </div>
           </div>
         }
@@ -75,12 +75,12 @@
           <div class="p-empty">
             <span class="material-symbols-outlined">receipt_long</span>
             @if (items().length) {
-              <b>Нет операций под этот фильтр</b>
-              <p>Выберите «Все», чтобы увидеть остальные операции.</p>
+              <b>{{ 'Нет операций под этот фильтр' | t }}</b>
+              <p>{{ 'Выберите «Все», чтобы увидеть остальные операции.' | t }}</p>
             } @else {
-              <b>Операций пока нет</b>
-              <p>Пополните счёт или сделайте перевод, и операция сразу появится здесь.</p>
-              <a class="p-btn sm" routerLink="/transfer">Сделать перевод</a>
+              <b>{{ 'Операций пока нет' | t }}</b>
+              <p>{{ 'Пополните счёт или сделайте перевод, и операция сразу появится здесь.' | t }}</p>
+              <a class="p-btn sm" routerLink="/transfer">{{ 'Сделать перевод' | t }}</a>
             }
           </div>
         }
@@ -88,7 +88,7 @@
 
       @if (cursor()) {
         <button class="p-btn-ghost more" (click)="more()" [disabled]="loadingMore()">
-          {{ loadingMore() ? 'Загружаем…' : 'Показать ещё' }}
+          {{ loadingMore() ? ('Загружаем…' | t) : ('Показать ещё' | t) }}
         </button>
       }
     }

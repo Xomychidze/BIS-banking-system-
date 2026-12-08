@@ -2,13 +2,14 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ApiService } from '../../../core/api/api.service';
 import { errorMessage } from '../../../core/api/errors';
+import { TPipe } from '../../../core/i18n/i18n';
 
 const FROM = '11111111-1111-4111-8111-111111111111';
 const TO = '22222222-2222-4222-8222-222222222222';
 
 @Component({
   selector: 'app-msw-test',
-  imports: [MatButtonModule],
+  imports: [TPipe, MatButtonModule],
   templateUrl: './msw-test.html',
 })
 export class MswTest {

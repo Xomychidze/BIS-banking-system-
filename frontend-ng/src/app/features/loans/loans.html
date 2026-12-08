@@ -1,80 +1,80 @@
 <header class="p-hero">
   <div>
-    <h1>Кредиты</h1>
-    <p>Подберите кредит и сразу посмотрите ежемесячный платёж и переплату.</p>
+    <h1>{{ 'Кредиты' | t }}</h1>
+    <p>{{ 'Подберите кредит и сразу посмотрите ежемесячный платёж и переплату.' | t }}</p>
     <div class="p-hero-stats">
-      <div><small>Ставка от</small><b>11,5%</b></div>
-      <div><small>Сумма до</small><b>100 млн ₸</b></div>
-      <div><small>Решение</small><b>за 5 минут</b></div>
+      <div><small>{{ 'Ставка от' | t }}</small><b>11,5%</b></div>
+      <div><small>{{ 'Сумма до' | t }}</small><b>{{ '100 млн ₸' | t }}</b></div>
+      <div><small>{{ 'Решение' | t }}</small><b>{{ 'за 5 минут' | t }}</b></div>
     </div>
   </div>
   <span class="p-hero-icon"><span class="material-symbols-outlined">percent</span></span>
 </header>
 
-<div class="p-section"><h2>Выберите кредит</h2></div>
+<div class="p-section"><h2>{{ 'Выберите кредит' | t }}</h2></div>
 <div class="prods">
   @for (p of products; track p.id) {
     <button type="button" class="p-tile" [style.--c]="p.color" [class.on]="productId() === p.id" (click)="choose(p)">
       <div class="t-top">
         <span class="p-ico"><span class="material-symbols-outlined">{{ p.icon }}</span></span>
-        <span class="rate">от {{ p.rate.toString().replace('.', ',') }}%</span>
+        <span class="rate">{{ 'от {rate}%' | t: { rate: p.rate.toString().replace('.', ',') } }}</span>
       </div>
-      <b>{{ p.title }}</b>
-      <p>{{ p.text }}</p>
+      <b>{{ p.title | t }}</b>
+      <p>{{ p.text | t }}</p>
     </button>
   }
 </div>
 
-<div class="p-section"><h2>Калькулятор</h2><small>{{ product().title }}, {{ product().rate.toString().replace('.', ',') }}% годовых</small></div>
+<div class="p-section"><h2>{{ 'Калькулятор' | t }}</h2><small>{{ product().title | t }}, {{ product().rate.toString().replace('.', ',') }}{{ '% годовых' | t }}</small></div>
 <div class="p-cols">
   <section class="p-panel">
     <div class="p-range">
-      <div class="top"><span>Сумма кредита</span><b>{{ tenge(amount()) }}</b></div>
+      <div class="top"><span>{{ 'Сумма кредита' | t }}</span><b>{{ tenge(amount()) }}</b></div>
       <input type="range" [min]="product().min" [max]="product().max" [step]="product().min" [value]="amount()"
-             [style.--pct]="amountPct()" (input)="setAmount($event)" aria-label="Сумма кредита" />
+             [style.--pct]="amountPct()" (input)="setAmount($event)" [attr.aria-label]="'Сумма кредита' | t" />
       <div class="ends"><span>{{ tenge(product().min) }}</span><span>{{ tenge(product().max) }}</span></div>
     </div>
 
     <div class="p-range">
-      <div class="top"><span>Срок</span><b>{{ termLabel(term()) }}</b></div>
+      <div class="top"><span>{{ 'Срок' | t }}</span><b>{{ termLabel(term()) }}</b></div>
       <input type="range" [min]="product().termMin" [max]="product().termMax" step="6" [value]="term()"
-             [style.--pct]="termPct()" (input)="setTerm($event)" aria-label="Срок кредита" />
+             [style.--pct]="termPct()" (input)="setTerm($event)" [attr.aria-label]="'Срок кредита' | t" />
       <div class="ends"><span>{{ termLabel(product().termMin) }}</span><span>{{ termLabel(product().termMax) }}</span></div>
     </div>
 
     <div class="split">
       <div class="bar"><i [style.width.%]="bodyShare()"></i></div>
       <div class="legend">
-        <span><i class="body"></i>Основной долг {{ bodyShare() }}%</span>
-        <span><i class="int"></i>Проценты {{ 100 - bodyShare() }}%</span>
+        <span><i class="body"></i>{{ 'Основной долг' | t }} {{ bodyShare() }}%</span>
+        <span><i class="int"></i>{{ 'Проценты' | t }} {{ 100 - bodyShare() }}%</span>
       </div>
     </div>
 
     <p class="p-hint">
       <span class="material-symbols-outlined">info</span>
-      Расчёт по аннуитетной схеме: платёж одинаковый каждый месяц. Условия демонстрационные.
+      {{ 'Расчёт по аннуитетной схеме: платёж одинаковый каждый месяц. Условия демонстрационные.' | t }}
     </p>
   </section>
 
   <aside class="side">
     <div class="p-sum">
-      <small>Ежемесячный платёж</small>
+      <small>{{ 'Ежемесячный платёж' | t }}</small>
       <span class="big accent">{{ tenge(monthly()) }}</span>
       <ul class="p-kv light">
-        <li><span>Сумма кредита</span><b>{{ tenge(amount()) }}</b></li>
-        <li><span>Переплата</span><b>{{ tenge(overpay()) }}</b></li>
-        <li><span>Всего выплатите</span><b>{{ tenge(total()) }}</b></li>
+        <li><span>{{ 'Сумма кредита' | t }}</span><b>{{ tenge(amount()) }}</b></li>
+        <li><span>{{ 'Переплата' | t }}</span><b>{{ tenge(overpay()) }}</b></li>
+        <li><span>{{ 'Всего выплатите' | t }}</span><b>{{ tenge(total()) }}</b></li>
       </ul>
     </div>
-    <button class="p-btn block" (click)="apply()"><span class="material-symbols-outlined">edit_document</span>Оформить заявку</button>
+    <button class="p-btn block" (click)="apply()"><span class="material-symbols-outlined">edit_document</span>{{ 'Оформить заявку' | t }}</button>
   </aside>
 </div>
 
-<div class="p-section"><h2>Как получить кредит</h2></div>
+<div class="p-section"><h2>{{ 'Как получить кредит' | t }}</h2></div>
 <ol class="how">
-  <li><span>1</span><b>Пройдите верификацию</b><p>Подтвердите личность в разделе «Верификация».</p></li>
-  <li><span>2</span><b>Заполните заявку</b><p>Укажите доход и место работы. Займёт пару минут.</p></li>
-  <li><span>3</span><b>Получите деньги</b><p>После одобрения сумма придёт на ваш счёт в тенге.</p></li>
+  <li><span>1</span><b>{{ 'Пройдите верификацию' | t }}</b><p>{{ 'Подтвердите личность в разделе «Верификация».' | t }}</p></li>
+  <li><span>2</span><b>{{ 'Заполните заявку' | t }}</b><p>{{ 'Укажите доход и место работы. Займёт пару минут.' | t }}</p></li>
+  <li><span>3</span><b>{{ 'Получите деньги' | t }}</b><p>{{ 'После одобрения сумма придёт на ваш счёт в тенге.' | t }}</p></li>
 </ol>
 
 @if (toast.text(); as t) {

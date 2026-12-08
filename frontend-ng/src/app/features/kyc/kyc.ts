@@ -6,10 +6,11 @@ import { ApiService } from '../../core/api/api.service';
 import { errorMessage, problemOf } from '../../core/api/errors';
 import type { KycApplication } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
+import { TPipe } from '../../core/i18n/i18n';
 
 @Component({
   selector: 'app-kyc',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [TPipe, DatePipe, FormsModule, RouterLink],
   templateUrl: './kyc.html',
   styleUrls: ['../../shared/page-kit.scss', './kyc.scss'],
 })

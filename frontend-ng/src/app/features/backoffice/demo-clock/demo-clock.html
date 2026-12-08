@@ -1,23 +1,23 @@
 <div class="space-y-6">
   <div>
-    <h1 class="page-title">Демо-часы</h1>
-    <p class="subtitle">«Банковское время»: проценты по вкладам считаются по нему. Перемотайте вперёд, и вклад созреет за секунду.</p>
+    <h1 class="page-title">{{ 'Демо-часы' | t }}</h1>
+    <p class="subtitle">{{ '«Банковское время»: проценты по вкладам считаются по нему. Перемотайте вперёд, и вклад созреет за секунду.' | t }}</p>
   </div>
-  @if (error()) { <p class="err">{{ error() }}</p> }
+  @if (error()) { <p class="err">{{ error() | t }}</p> }
 
   @if (clock(); as c) {
     <div class="card">
-      <p class="label">Банковская дата сейчас</p>
+      <p class="label">{{ 'Банковская дата сейчас' | t }}</p>
       <p class="big">{{ c.now | date: 'dd.MM.yyyy HH:mm' }}</p>
-      <p class="label">Реальная: {{ c.real_now | date: 'dd.MM.yyyy HH:mm' }}. Сдвиг: <b>{{ c.offset_days }}</b> дн.</p>
+      <p class="label">{{ 'Реальная:' | t }} {{ c.real_now | date: 'dd.MM.yyyy HH:mm' }}{{ '. Сдвиг:' | t }} <b>{{ c.offset_days }}</b> {{ 'дн.' | t }}</p>
     </div>
     <div class="row">
       @for (d of steps; track d) {
-        <button mat-flat-button [disabled]="busy()" (click)="advance(d)">+{{ d }} {{ d === 1 ? 'день' : 'дней' }}</button>
+        <button mat-flat-button [disabled]="busy()" (click)="advance(d)">+{{ d }} {{ d === 1 ? ('день' | t) : ('дней' | t) }}</button>
       }
-      <button mat-stroked-button [disabled]="busy() || c.offset_days === 0" (click)="reset()">Сбросить</button>
+      <button mat-stroked-button [disabled]="busy() || c.offset_days === 0" (click)="reset()">{{ 'Сбросить' | t }}</button>
     </div>
   } @else if (!error()) {
-    <p class="subtitle">Загрузка…</p>
+    <p class="subtitle">{{ 'Загрузка…' | t }}</p>
   }
 </div>

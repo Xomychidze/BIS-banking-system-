@@ -1,17 +1,17 @@
 <div class="dlg">
   <header class="head">
-    <h2>Калькулятор</h2>
-    <button type="button" class="close" mat-dialog-close aria-label="Закрыть">
+    <h2>{{ 'Калькулятор' | t }}</h2>
+    <button type="button" class="close" mat-dialog-close [attr.aria-label]="'Закрыть' | t">
       <span class="material-symbols-outlined">close</span>
     </button>
   </header>
 
   <div class="seg" role="tablist">
     <button type="button" role="tab" [class.on]="mode() === 'deposit'" (click)="mode.set('deposit')">
-      <span class="material-symbols-outlined">savings</span>Депозит
+      <span class="material-symbols-outlined">savings</span>{{ 'Депозит' | t }}
     </button>
     <button type="button" role="tab" [class.on]="mode() === 'loan'" (click)="mode.set('loan')">
-      <span class="material-symbols-outlined">credit_score</span>Кредит
+      <span class="material-symbols-outlined">credit_score</span>{{ 'Кредит' | t }}
     </button>
   </div>
 
@@ -19,7 +19,7 @@
     <!-- ================= ДЕПОЗИТ ================= -->
     <div class="field">
       <div class="row">
-        <label for="d-amount">Сумма вклада</label>
+        <label for="d-amount">{{ 'Сумма вклада' | t }}</label>
         <div class="inp"><input id="d-amount" type="number" min="0" step="10000" [value]="dAmount()" (input)="dAmount.set(num($event))" /><span>₸</span></div>
       </div>
       <input type="range" min="100000" max="50000000" step="100000" [value]="dAmount()" (input)="dAmount.set(num($event))" />
@@ -27,8 +27,8 @@
 
     <div class="field">
       <div class="row">
-        <label for="d-months">Срок</label>
-        <div class="inp"><input id="d-months" type="number" min="1" max="360" [value]="dMonths()" (input)="dMonths.set(num($event))" /><span>мес.</span></div>
+        <label for="d-months">{{ 'Срок' | t }}</label>
+        <div class="inp"><input id="d-months" type="number" min="1" max="360" [value]="dMonths()" (input)="dMonths.set(num($event))" /><span>{{ 'мес.' | t }}</span></div>
       </div>
       <input type="range" min="1" max="60" step="1" [value]="dMonths()" (input)="dMonths.set(num($event))" />
       <small>{{ term(dMonths()) }}</small>
@@ -36,40 +36,40 @@
 
     <div class="field">
       <div class="row">
-        <label for="d-rate">Ставка</label>
-        <div class="inp"><input id="d-rate" type="number" min="0" max="100" step="0.1" [value]="dRate()" (input)="dRate.set(num($event))" /><span>% годовых</span></div>
+        <label for="d-rate">{{ 'Ставка' | t }}</label>
+        <div class="inp"><input id="d-rate" type="number" min="0" max="100" step="0.1" [value]="dRate()" (input)="dRate.set(num($event))" /><span>{{ '% годовых' | t }}</span></div>
       </div>
       <input type="range" min="0.1" max="30" step="0.1" [value]="dRate()" (input)="dRate.set(num($event))" />
     </div>
 
     <div class="field">
       <div class="row">
-        <label for="d-topup">Пополнение каждый месяц</label>
+        <label for="d-topup">{{ 'Пополнение каждый месяц' | t }}</label>
         <div class="inp"><input id="d-topup" type="number" min="0" step="5000" [value]="dTopUp()" (input)="dTopUp.set(num($event))" /><span>₸</span></div>
       </div>
     </div>
 
     <label class="check">
       <input type="checkbox" [checked]="dCapital()" (change)="dCapital.set(checked($event))" />
-      <span>Капитализация процентов (ежемесячно)</span>
+      <span>{{ 'Капитализация процентов (ежемесячно)' | t }}</span>
     </label>
 
     <section class="result">
-      <p class="cap">Через {{ term(dMonths()) }} вы накопите</p>
+      <p class="cap">{{ 'Через {term} вы накопите' | t: { term: term(dMonths()) } }}</p>
       <p class="big">{{ money(deposit().total) }}</p>
 
       <div class="bar"><i [style.width.%]="deposit().share"></i></div>
 
       <dl>
-        <div><dt>Внесено</dt><dd>{{ money(deposit().invested) }}</dd></div>
-        <div><dt>Начислено процентов</dt><dd class="plus">+ {{ money(deposit().interest) }}</dd></div>
+        <div><dt>{{ 'Внесено' | t }}</dt><dd>{{ money(deposit().invested) }}</dd></div>
+        <div><dt>{{ 'Начислено процентов' | t }}</dt><dd class="plus">+ {{ money(deposit().interest) }}</dd></div>
       </dl>
     </section>
   } @else {
     <!-- ================= КРЕДИТ ================= -->
     <div class="field">
       <div class="row">
-        <label for="l-amount">Сумма кредита</label>
+        <label for="l-amount">{{ 'Сумма кредита' | t }}</label>
         <div class="inp"><input id="l-amount" type="number" min="0" step="10000" [value]="lAmount()" (input)="lAmount.set(num($event))" /><span>₸</span></div>
       </div>
       <input type="range" min="100000" max="50000000" step="100000" [value]="lAmount()" (input)="lAmount.set(num($event))" />
@@ -77,8 +77,8 @@
 
     <div class="field">
       <div class="row">
-        <label for="l-months">Срок</label>
-        <div class="inp"><input id="l-months" type="number" min="1" max="360" [value]="lMonths()" (input)="lMonths.set(num($event))" /><span>мес.</span></div>
+        <label for="l-months">{{ 'Срок' | t }}</label>
+        <div class="inp"><input id="l-months" type="number" min="1" max="360" [value]="lMonths()" (input)="lMonths.set(num($event))" /><span>{{ 'мес.' | t }}</span></div>
       </div>
       <input type="range" min="1" max="120" step="1" [value]="lMonths()" (input)="lMonths.set(num($event))" />
       <small>{{ term(lMonths()) }}</small>
@@ -86,35 +86,35 @@
 
     <div class="field">
       <div class="row">
-        <label for="l-rate">Ставка</label>
-        <div class="inp"><input id="l-rate" type="number" min="0" max="100" step="0.1" [value]="lRate()" (input)="lRate.set(num($event))" /><span>% годовых</span></div>
+        <label for="l-rate">{{ 'Ставка' | t }}</label>
+        <div class="inp"><input id="l-rate" type="number" min="0" max="100" step="0.1" [value]="lRate()" (input)="lRate.set(num($event))" /><span>{{ '% годовых' | t }}</span></div>
       </div>
       <input type="range" min="1" max="50" step="0.1" [value]="lRate()" (input)="lRate.set(num($event))" />
     </div>
 
-    <div class="seg small" role="tablist" aria-label="Тип платежей">
-      <button type="button" [class.on]="lType() === 'annuity'" (click)="lType.set('annuity')">Аннуитетные</button>
-      <button type="button" [class.on]="lType() === 'diff'" (click)="lType.set('diff')">Дифференцированные</button>
+    <div class="seg small" role="tablist" [attr.aria-label]="'Тип платежей' | t">
+      <button type="button" [class.on]="lType() === 'annuity'" (click)="lType.set('annuity')">{{ 'Аннуитетные' | t }}</button>
+      <button type="button" [class.on]="lType() === 'diff'" (click)="lType.set('diff')">{{ 'Дифференцированные' | t }}</button>
     </div>
 
     <section class="result">
       @if (lType() === 'annuity') {
-        <p class="cap">Ежемесячный платёж</p>
+        <p class="cap">{{ 'Ежемесячный платёж' | t }}</p>
         <p class="big">{{ money(loan().first) }}</p>
       } @else {
-        <p class="cap">Платёж в первый месяц</p>
+        <p class="cap">{{ 'Платёж в первый месяц' | t }}</p>
         <p class="big">{{ money(loan().first) }}</p>
-        <p class="cap">В последний месяц: {{ money(loan().last) }}</p>
+        <p class="cap">{{ 'В последний месяц:' | t }} {{ money(loan().last) }}</p>
       }
 
       <div class="bar warn"><i [style.width.%]="loan().share"></i></div>
 
       <dl>
-        <div><dt>Переплата</dt><dd class="minus">{{ money(loan().overpay) }}</dd></div>
-        <div><dt>Всего к выплате</dt><dd>{{ money(loan().total) }}</dd></div>
+        <div><dt>{{ 'Переплата' | t }}</dt><dd class="minus">{{ money(loan().overpay) }}</dd></div>
+        <div><dt>{{ 'Всего к выплате' | t }}</dt><dd>{{ money(loan().total) }}</dd></div>
       </dl>
     </section>
   }
 
-  <p class="note">Расчёт приблизительный и не является офертой. Демо-система.</p>
+  <p class="note">{{ 'Расчёт приблизительный и не является офертой. Демо-система.' | t }}</p>
 </div>

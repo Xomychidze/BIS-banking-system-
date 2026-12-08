@@ -3,16 +3,16 @@
   <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="head">
       <img src="/images/logo.png" class="logo-img" alt="" />
-      <h1>Создать аккаунт</h1>
-      <p class="sub">Это займёт минуту. Демо-система, реальных денег нет.</p>
+      <h1>{{ 'Создать аккаунт' | t }}</h1>
+      <p class="sub">{{ 'Это займёт минуту. Демо-система, реальных денег нет.' | t }}</p>
     </div>
 
     <mat-form-field appearance="outline">
-      <mat-label>ФИО</mat-label>
+      <mat-label>{{ 'ФИО' | t }}</mat-label>
       <span matPrefix class="material-symbols-outlined pre">person</span>
-      <input matInput formControlName="fullName" autocomplete="name" placeholder="Иванов Иван" />
+      <input matInput formControlName="fullName" autocomplete="name" [placeholder]="'Иванов Иван' | t" />
       @if (fieldError('fullName'); as msg) {
-        <mat-error>{{ msg }}</mat-error>
+        <mat-error>{{ msg | t }}</mat-error>
       }
     </mat-form-field>
 
@@ -21,12 +21,12 @@
       <span matPrefix class="material-symbols-outlined pre">mail</span>
       <input matInput type="email" formControlName="email" autocomplete="username" />
       @if (fieldError('email'); as msg) {
-        <mat-error>{{ msg }}</mat-error>
+        <mat-error>{{ msg | t }}</mat-error>
       }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
-      <mat-label>Пароль</mat-label>
+      <mat-label>{{ 'Пароль' | t }}</mat-label>
       <span matPrefix class="material-symbols-outlined pre">lock</span>
       <input
         matInput
@@ -39,32 +39,32 @@
         type="button"
         class="eye"
         (click)="showPassword.set(!showPassword())"
-        [attr.aria-label]="showPassword() ? 'Скрыть пароль' : 'Показать пароль'"
+        [attr.aria-label]="showPassword() ? ('Скрыть пароль' | t) : ('Показать пароль' | t)"
       >
         <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
       </button>
       @if (fieldError('password'); as msg) {
-        <mat-error>{{ msg }}</mat-error>
+        <mat-error>{{ msg | t }}</mat-error>
       } @else {
-        <mat-hint>Не короче 10 символов</mat-hint>
+        <mat-hint>{{ 'Не короче 10 символов' | t }}</mat-hint>
       }
     </mat-form-field>
 
     <div class="meter" [attr.data-level]="strength()" aria-hidden="true">
       <i></i><i></i><i></i>
-      <span>{{ strengthLabel() }}</span>
+      <span>{{ strengthLabel() | t }}</span>
     </div>
 
     @if (formError()) {
       <p class="error" role="alert">
-        <span class="material-symbols-outlined">error</span>{{ formError() }}
+        <span class="material-symbols-outlined">error</span>{{ formError() | t }}
       </p>
     }
 
     <button mat-flat-button type="submit" class="submit" [disabled]="loading()">
-      {{ loading() ? 'Создаём…' : 'Зарегистрироваться' }}
+      {{ loading() ? ('Создаём…' | t) : ('Зарегистрироваться' | t) }}
     </button>
 
-    <p class="switch">Уже есть аккаунт? <a routerLink="/login">Войти</a></p>
+    <p class="switch">{{ 'Уже есть аккаунт?' | t }} <a routerLink="/login">{{ 'Войти' | t }}</a></p>
   </form>
 </section>

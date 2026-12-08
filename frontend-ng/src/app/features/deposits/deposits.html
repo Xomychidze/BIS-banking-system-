@@ -1,13 +1,13 @@
 <header class="p-hero">
   <div>
-    <h1>Вклады</h1>
-    <p>Ставка зависит от срока. Проценты начисляются каждый день по банковскому времени и выплачиваются при закрытии в срок.</p>
+    <h1>{{ 'Вклады' | t }}</h1>
+    <p>{{ 'Ставка зависит от срока. Проценты начисляются каждый день по банковскому времени и выплачиваются при закрытии в срок.' | t }}</p>
     <div class="p-hero-stats">
       @for (t of tiers; track t.upto) {
-        <div><small>{{ t.from }}–{{ t.upto }} дн.</small><b>{{ t.pct }}%</b></div>
+        <div><small>{{ t.from }}–{{ t.upto }} {{ 'дн.' | t }}</small><b>{{ t.pct }}%</b></div>
       }
       @if (bankNow(); as now) {
-        <div><small>Банковская дата</small><b>{{ now | date: 'dd.MM.yyyy' }}</b></div>
+        <div><small>{{ 'Банковская дата' | t }}</small><b>{{ now | date: 'dd.MM.yyyy' }}</b></div>
       }
     </div>
   </div>
@@ -15,13 +15,13 @@
 </header>
 
 @if (error()) {
-  <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() }}
-    <button class="p-btn-ghost retry" (click)="load()">Повторить</button></p>
+  <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() | t }}
+    <button class="p-btn-ghost retry" (click)="load()">{{ 'Повторить' | t }}</button></p>
 }
 
 <div class="p-section">
-  <h2>Мои вклады</h2>
-  <button class="p-btn-ghost" (click)="load()" [disabled]="loading()"><span class="material-symbols-outlined">refresh</span>Обновить</button>
+  <h2>{{ 'Мои вклады' | t }}</h2>
+  <button class="p-btn-ghost" (click)="load()" [disabled]="loading()"><span class="material-symbols-outlined">refresh</span>{{ 'Обновить' | t }}</button>
 </div>
 
 @if (loading() && deposits().length === 0) {
@@ -29,14 +29,14 @@
 } @else if (active().length === 0) {
   <div class="p-empty">
     <span class="material-symbols-outlined">savings</span>
-    <b>Активных вкладов нет</b>
-    <p>Выберите счёт, сумму и срок ниже. Деньги спишутся со счёта, а проценты начнут копиться с сегодняшнего дня.</p>
+    <b>{{ 'Активных вкладов нет' | t }}</b>
+    <p>{{ 'Выберите счёт, сумму и срок ниже. Деньги спишутся со счёта, а проценты начнут копиться с сегодняшнего дня.' | t }}</p>
   </div>
 } @else {
   @if (totalActive().length) {
     <div class="totals">
       @for (t of totalActive(); track t.currency) {
-        <span>На вкладах <b>{{ money(t.body, t.currency) }}</b>, накоплено <b class="acc">+{{ money(t.interest, t.currency) }}</b></span>
+        <span>{{ 'На вкладах' | t }} <b>{{ money(t.body, t.currency) }}</b>{{ ', накоплено' | t }} <b class="acc">+{{ money(t.interest, t.currency) }}</b></span>
       }
     </div>
   }
@@ -45,45 +45,45 @@
       <article class="dep">
         <div class="d-top">
           <div>
-            <small>Вклад со счёта {{ accountTail(d.account_id) }}</small>
+            <small>{{ 'Вклад со счёта' | t }} {{ accountTail(d.account_id) }}</small>
             <b class="d-amount">{{ money(d.amount.amount_minor, d.amount.currency) }}</b>
           </div>
-          <span class="p-badge">{{ pct(d.rate_bps) }} годовых</span>
+          <span class="p-badge">{{ pct(d.rate_bps) }} {{ 'годовых' | t }}</span>
         </div>
 
         <div class="d-prog" role="progressbar" [attr.aria-valuenow]="d.days_elapsed" aria-valuemin="0" [attr.aria-valuemax]="d.term_days"
-             [attr.aria-label]="'Прошло ' + d.days_elapsed + ' из ' + d.term_days + ' дней'">
+             [attr.aria-label]="'Прошло {a} из {b} дней' | t: { a: d.days_elapsed, b: d.term_days }">
           <span [style.width.%]="progress(d)"></span>
         </div>
         <div class="d-row">
-          <span>{{ d.days_elapsed }} из {{ d.term_days }} {{ daysWord(d.term_days) }}</span>
-          <span>до {{ d.matures_at | date: 'dd.MM.yyyy' }}</span>
+          <span>{{ d.days_elapsed }} {{ 'из' | t }} {{ d.term_days }} {{ daysWord(d.term_days) }}</span>
+          <span>{{ 'до' | t }} {{ d.matures_at | date: 'dd.MM.yyyy' }}</span>
         </div>
 
         <ul class="p-kv">
-          <li><span>Накоплено процентов</span><b class="acc">+{{ money(d.accrued_interest.amount_minor, d.accrued_interest.currency) }}</b></li>
-          <li><span>За весь срок</span><b>+{{ money(d.expected_interest.amount_minor, d.expected_interest.currency) }}</b></li>
+          <li><span>{{ 'Накоплено процентов' | t }}</span><b class="acc">+{{ money(d.accrued_interest.amount_minor, d.accrued_interest.currency) }}</b></li>
+          <li><span>{{ 'За весь срок' | t }}</span><b>+{{ money(d.expected_interest.amount_minor, d.expected_interest.currency) }}</b></li>
         </ul>
 
         @if (confirmId() === d.id) {
-          <div class="confirm" role="alertdialog" aria-label="Подтверждение закрытия">
+          <div class="confirm" role="alertdialog" [attr.aria-label]="'Подтверждение закрытия' | t">
             @if (d.matured) {
-              <p>На счёт вернётся <b>{{ money(d.amount.amount_minor + d.expected_interest.amount_minor, d.amount.currency) }}</b>: вклад и проценты за весь срок.</p>
+              <p>{{ 'На счёт вернётся' | t }} <b>{{ money(d.amount.amount_minor + d.expected_interest.amount_minor, d.amount.currency) }}</b>{{ ': вклад и проценты за весь срок.' | t }}</p>
             } @else {
               <p class="warn"><span class="material-symbols-outlined">warning</span>
-                Срок ещё не вышел. Вернётся только сумма вклада {{ money(d.amount.amount_minor, d.amount.currency) }}, проценты сгорят.</p>
+                {{ 'Срок ещё не вышел. Вернётся только сумма вклада' | t }} {{ money(d.amount.amount_minor, d.amount.currency) }}{{ ', проценты сгорят.' | t }}</p>
             }
             <div class="btns">
-              <button class="p-btn-ghost" (click)="confirmId.set(null)" [disabled]="closing() === d.id">Отмена</button>
+              <button class="p-btn-ghost" (click)="confirmId.set(null)" [disabled]="closing() === d.id">{{ 'Отмена' | t }}</button>
               <button class="p-btn sm" (click)="close(d)" [disabled]="closing() === d.id">
-                @if (closing() === d.id) { <span class="p-spin"></span> } Закрыть вклад
+                @if (closing() === d.id) { <span class="p-spin"></span> } {{ 'Закрыть вклад' | t }}
               </button>
             </div>
           </div>
         } @else {
           <button class="p-btn-ghost" [class.danger]="!d.matured" (click)="confirmId.set(d.id)">
             <span class="material-symbols-outlined">{{ d.matured ? 'check_circle' : 'lock_open' }}</span>
-            {{ d.matured ? 'Срок вышел — забрать с процентами' : 'Закрыть досрочно' }}
+            {{ d.matured ? ('Срок вышел — забрать с процентами' | t) : ('Закрыть досрочно' | t) }}
           </button>
         }
       </article>
@@ -91,20 +91,20 @@
   </div>
 }
 
-<div class="p-section"><h2>Открыть вклад</h2><small>Не больше {{ MAX_ACTIVE }} активных вкладов</small></div>
+<div class="p-section"><h2>{{ 'Открыть вклад' | t }}</h2><small>{{ 'Не больше {n} активных вкладов' | t: { n: MAX_ACTIVE } }}</small></div>
 
 @if (!loading() && openAccounts().length === 0 && !error()) {
   <div class="p-empty">
     <span class="material-symbols-outlined">account_balance_wallet</span>
-    <b>Нет активного счёта</b>
-    <p>Вклад открывается со счёта. Откройте и пополните счёт на главной, затем возвращайтесь.</p>
-    <a class="p-btn sm" routerLink="/">На главную</a>
+    <b>{{ 'Нет активного счёта' | t }}</b>
+    <p>{{ 'Вклад открывается со счёта. Откройте и пополните счёт на главной, затем возвращайтесь.' | t }}</p>
+    <a class="p-btn sm" routerLink="/">{{ 'На главную' | t }}</a>
   </div>
 } @else {
   <div class="p-cols">
     <section class="p-panel">
       <label class="p-field">
-        <span>Со счёта</span>
+        <span>{{ 'Со счёта' | t }}</span>
         <select class="p-select" [value]="accountId()" (change)="accountId.set($any($event.target).value)" [disabled]="loading()">
           @for (a of openAccounts(); track a.id) {
             <option [value]="a.id" [selected]="a.id === accountId()">{{ a.currency }} {{ accountTail(a.id) }} · {{ money(a.balance.amount_minor, a.currency) }}</option>
@@ -113,7 +113,7 @@
       </label>
 
       <label class="p-field">
-        <span>Сумма</span>
+        <span>{{ 'Сумма' | t }}</span>
         <div class="p-amount">
           <input inputmode="decimal" autocomplete="off" [value]="amountText()" (input)="amountText.set($any($event.target).value)"
                  aria-describedby="dep-hint" />
@@ -122,15 +122,15 @@
       </label>
 
       <div class="p-range">
-        <div class="top"><span>Срок</span><b>{{ term() }} {{ daysWord(term()) }}</b></div>
+        <div class="top"><span>{{ 'Срок' | t }}</span><b>{{ term() }} {{ daysWord(term()) }}</b></div>
         <input type="range" [min]="MIN_TERM" [max]="MAX_TERM" step="1" [value]="term()" [style.--pct]="termPct()"
-               (input)="setTerm($event)" aria-label="Срок вклада в днях" />
-        <div class="ends"><span>{{ MIN_TERM }} дн.</span><span>{{ MAX_TERM }} дн.</span></div>
+               (input)="setTerm($event)" [attr.aria-label]="'Срок вклада в днях' | t" />
+        <div class="ends"><span>{{ MIN_TERM }} {{ 'дн.' | t }}</span><span>{{ MAX_TERM }} {{ 'дн.' | t }}</span></div>
       </div>
       <div class="p-chips tiers">
         @for (t of tiers; track t.upto) {
           <button type="button" [class.on]="term() >= t.from && term() <= t.upto" (click)="term.set(t.upto)">
-            {{ t.from }}–{{ t.upto }} дн. <b>{{ t.pct }}%</b>
+            {{ t.from }}–{{ t.upto }} {{ 'дн.' | t }} <b>{{ t.pct }}%</b>
           </button>
         }
       </div>
@@ -138,34 +138,34 @@
 
     <aside class="side">
       <div class="p-sum">
-        <small>Ставка на {{ term() }} {{ daysWord(term()) }}</small>
+        <small>{{ 'Ставка на {term}' | t: { term: term() + ' ' + daysWord(term()) } }}</small>
         <span class="big">{{ pct(rateBps()) }}</span>
         <ul class="p-kv light">
-          <li><span>Доход за срок</span><b class="accent">+{{ account() ? money(expected(), account()!.currency) : '—' }}</b></li>
-          <li><span>Вернётся в срок</span><b>{{ account() && amountMinor() ? money(amountMinor()! + expected(), account()!.currency) : '—' }}</b></li>
+          <li><span>{{ 'Доход за срок' | t }}</span><b class="accent">+{{ account() ? money(expected(), account()!.currency) : '—' }}</b></li>
+          <li><span>{{ 'Вернётся в срок' | t }}</span><b>{{ account() && amountMinor() ? money(amountMinor()! + expected(), account()!.currency) : '—' }}</b></li>
         </ul>
       </div>
       @if (formError()) {
-        <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ formError() }}</p>
+        <p class="p-err" role="alert"><span class="material-symbols-outlined">error</span>{{ formError() | t }}</p>
       } @else if (invalid(); as why) {
-        <p class="p-hint warn" id="dep-hint"><span class="material-symbols-outlined">info</span>{{ why }}</p>
+        <p class="p-hint warn" id="dep-hint"><span class="material-symbols-outlined">info</span>{{ why | t }}</p>
       }
       <button class="p-btn block" (click)="open()" [disabled]="!!invalid() || opening()">
         @if (opening()) { <span class="p-spin"></span> } @else { <span class="material-symbols-outlined">add_circle</span> }
-        Открыть вклад
+        {{ 'Открыть вклад' | t }}
       </button>
     </aside>
   </div>
 }
 
 @if (closed().length) {
-  <div class="p-section"><h2>Закрытые</h2></div>
+  <div class="p-section"><h2>{{ 'Закрытые' | t }}</h2></div>
   <div class="closed">
     @for (d of closed(); track d.id) {
       <div class="c-row">
-        <span>{{ money(d.amount.amount_minor, d.amount.currency) }} · {{ pct(d.rate_bps) }} · {{ d.term_days }} дн.</span>
-        <span class="p-muted">закрыт {{ d.closed_at | date: 'dd.MM.yyyy' }}</span>
-        <b>выплачено {{ money(d.payout?.amount_minor ?? d.amount.amount_minor, d.amount.currency) }}</b>
+        <span>{{ money(d.amount.amount_minor, d.amount.currency) }} · {{ pct(d.rate_bps) }} · {{ d.term_days }} {{ 'дн.' | t }}</span>
+        <span class="p-muted">{{ 'закрыт' | t }} {{ d.closed_at | date: 'dd.MM.yyyy' }}</span>
+        <b>{{ 'выплачено' | t }} {{ money(d.payout?.amount_minor ?? d.amount.amount_minor, d.amount.currency) }}</b>
       </div>
     }
   </div>

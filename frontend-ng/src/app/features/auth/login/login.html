@@ -9,35 +9,35 @@
     <!-- ЛЕВАЯ ЧАСТЬ -->
   <section class="hero">
     <h2 class="hero-title">
-      Добро пожаловать<br />
-      в <span class="accent">NurBank</span><span class="bang">!</span>
+      {{ 'Добро пожаловать' | t }}<br />
+      {{ 'в' | t }} <span class="accent">NurBank</span><span class="bang">!</span>
     </h2>
 
     <p class="hero-sub">
-      Ваш надежный интернет-банк<br />
-      для удобного управления финансами.
+      {{ 'Ваш надежный интернет-банк' | t }}<br />
+      {{ 'для удобного управления финансами.' | t }}
     </p>
 
     <ul class="features">
       <li>
         <span class="ico"><span class="material-symbols-outlined">verified_user</span></span>
-        <span>Безопасно<br />и надежно</span>
+        <span>{{ 'Безопасно' | t }}<br />{{ 'и надежно' | t }}</span>
       </li>
       <li>
         <span class="ico"><span class="material-symbols-outlined">bolt</span></span>
-        <span>Быстро<br />и удобно</span>
+        <span>{{ 'Быстро' | t }}<br />{{ 'и удобно' | t }}</span>
       </li>
       <li>
         <span class="ico"><span class="material-symbols-outlined">devices</span></span>
-        <span>Доступно<br />на любом устройстве</span>
+        <span>{{ 'Доступно' | t }}<br />{{ 'на любом устройстве' | t }}</span>
       </li>
     </ul>
   </section>
 
   <!-- ПРАВАЯ ЧАСТЬ: карточка входа -->
   <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <h1>Вход</h1>
-    <p class="sub">Демо-система. Реальных денег нет.</p>
+    <h1>{{ 'Вход' | t }}</h1>
+    <p class="sub">{{ 'Демо-система. Реальных денег нет.' | t }}</p>
 
     <!-- Email -->
     <div class="field" [class.invalid]="form.controls.email.touched && form.controls.email.invalid">
@@ -45,7 +45,7 @@
       <input type="email" formControlName="email" placeholder="Email*" autocomplete="username" />
     </div>
     @if (form.controls.email.touched && form.controls.email.invalid) {
-      <p class="field-error">Введите корректный email</p>
+      <p class="field-error">{{ 'Введите корректный email' | t }}</p>
     }
 
     <!-- Пароль -->
@@ -54,28 +54,28 @@
       <input
         [type]="showPassword() ? 'text' : 'password'"
         formControlName="password"
-        placeholder="Пароль*"
+        [placeholder]="'Пароль*' | t"
         autocomplete="current-password"
       />
-      <button type="button" class="eye" (click)="showPassword.set(!showPassword())" aria-label="Показать пароль">
+      <button type="button" class="eye" (click)="showPassword.set(!showPassword())" [attr.aria-label]="'Показать пароль' | t">
         <span class="material-symbols-outlined">{{ showPassword() ? 'visibility' : 'visibility_off' }}</span>
       </button>
     </div>
     @if (form.controls.password.touched && form.controls.password.invalid) {
-      <p class="field-error">Введите пароль</p>
+      <p class="field-error">{{ 'Введите пароль' | t }}</p>
     }
 
     @if (error()) {
-      <p class="error">{{ error() }}</p>
+      <p class="error">{{ error() | t }}</p>
     }
 
     <button class="submit" type="submit" [disabled]="loading()">
-      {{ loading() ? 'Входим…' : 'Войти' }}
+      {{ loading() ? ('Входим…' | t) : ('Войти' | t) }}
     </button>
 
-    <p class="switch">Нет аккаунта? <a routerLink="/register">Зарегистрироваться</a></p>
+    <p class="switch">{{ 'Нет аккаунта?' | t }} <a routerLink="/register">{{ 'Зарегистрироваться' | t }}</a></p>
 
-    <div class="divider"><span>или</span></div>
+    <div class="divider"><span>{{ 'или' | t }}</span></div>
 
     <button type="button" class="google" (click)="google()">
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
@@ -84,12 +84,11 @@
         <path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.1z"/>
         <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/>
       </svg>
-      Войти через Google
+      {{ 'Войти через Google' | t }}
     </button>
 
     <p class="hint">
-      Демо: <code>client&#64;example.com</code> или <code>operator&#64;example.com</code>,
-      пароль любой (кроме <code>wrong</code>)
+      {{ 'Демо:' | t }} <code>client&#64;example.com</code> {{ 'или' | t }} <code>operator&#64;example.com</code>{{ ', пароль любой (кроме' | t }} <code>wrong</code>)
     </p>
   </form>
 </div>

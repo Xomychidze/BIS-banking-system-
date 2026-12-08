@@ -1,11 +1,11 @@
 <header class="p-hero profile">
   <span class="avatar">{{ initials() }}</span>
   <div class="who">
-    <h1>{{ user()?.full_name || 'Без имени' }}</h1>
+    <h1>{{ user()?.full_name || ('Без имени' | t) }}</h1>
     <p>{{ user()?.email }}</p>
     <div class="tags">
-      <span class="tag"><span class="material-symbols-outlined">person</span>{{ ROLE[user()?.role ?? 'client'] }}</span>
-      <span class="tag" [attr.data-k]="kyc().cls"><span class="material-symbols-outlined">{{ kyc().icon }}</span>Верификация: {{ kyc().text }}</span>
+      <span class="tag"><span class="material-symbols-outlined">person</span>{{ ROLE[user()?.role ?? 'client'] | t }}</span>
+      <span class="tag" [attr.data-k]="kyc().cls"><span class="material-symbols-outlined">{{ kyc().icon }}</span>{{ 'Верификация:' | t }} {{ kyc().text | t }}</span>
     </div>
   </div>
 </header>
@@ -13,52 +13,58 @@
 <div class="cols">
   <div class="col">
     <section class="p-panel">
-      <div class="p-panel-head"><span class="p-ico"><span class="material-symbols-outlined">palette</span></span><h3>Оформление</h3></div>
+      <div class="p-panel-head"><span class="p-ico"><span class="material-symbols-outlined">palette</span></span><h3>{{ 'Оформление' | t }}</h3></div>
       <div class="themes">
         <button type="button" class="th dark" [class.on]="theme.dark()" (click)="theme.set(true)">
           <span class="pv"><i></i><i></i><i></i></span>
-          <span><span class="material-symbols-outlined">dark_mode</span>Тёмная</span>
+          <span><span class="material-symbols-outlined">dark_mode</span>{{ 'Тёмная' | t }}</span>
         </button>
         <button type="button" class="th light" [class.on]="!theme.dark()" (click)="theme.set(false)">
           <span class="pv"><i></i><i></i><i></i></span>
-          <span><span class="material-symbols-outlined">light_mode</span>Светлая</span>
+          <span><span class="material-symbols-outlined">light_mode</span>{{ 'Светлая' | t }}</span>
         </button>
+      </div>
+      <h4 class="sub-h">{{ 'Язык интерфейса' | t }}</h4>
+      <div class="p-seg langs" role="radiogroup" [attr.aria-label]="'Язык интерфейса' | t">
+        @for (l of langs; track l.id) {
+          <button type="button" role="radio" [attr.aria-checked]="l.id === lang()" [class.on]="l.id === lang()" (click)="setLang(l.id)" [attr.lang]="l.id">{{ l.label | t }}</button>
+        }
       </div>
     </section>
 
     <section class="p-panel">
-      <div class="p-panel-head"><span class="p-ico" style="--c:#3b82f6"><span class="material-symbols-outlined">notifications</span></span><h3>Уведомления</h3></div>
+      <div class="p-panel-head"><span class="p-ico" style="--c:#3b82f6"><span class="material-symbols-outlined">notifications</span></span><h3>{{ 'Уведомления' | t }}</h3></div>
       <label class="p-switch">
         <input type="checkbox" [checked]="prefs().push" (change)="toggle('push')" />
         <span class="knob"></span>
-        <span class="sw-text"><b>Push-уведомления</b><small>Списания, зачисления и вход в аккаунт</small></span>
+        <span class="sw-text"><b>{{ 'Push-уведомления' | t }}</b><small>{{ 'Списания, зачисления и вход в аккаунт' | t }}</small></span>
       </label>
       <label class="p-switch">
         <input type="checkbox" [checked]="prefs().email" (change)="toggle('email')" />
         <span class="knob"></span>
-        <span class="sw-text"><b>Письма на почту</b><small>Выписки и важные изменения условий</small></span>
+        <span class="sw-text"><b>{{ 'Письма на почту' | t }}</b><small>{{ 'Выписки и важные изменения условий' | t }}</small></span>
       </label>
       <label class="p-switch">
         <input type="checkbox" [checked]="prefs().promo" (change)="toggle('promo')" />
         <span class="knob"></span>
-        <span class="sw-text"><b>Акции и предложения</b><small>Персональные ставки и кешбэк</small></span>
+        <span class="sw-text"><b>{{ 'Акции и предложения' | t }}</b><small>{{ 'Персональные ставки и кешбэк' | t }}</small></span>
       </label>
-      <p class="p-muted small">Демо: настройки запоминаются в этом браузере, сами уведомления пока не отправляются.</p>
+      <p class="p-muted small">{{ 'Демо: настройки запоминаются в этом браузере, сами уведомления пока не отправляются.' | t }}</p>
     </section>
   </div>
 
   <div class="col">
     <section class="p-panel">
-      <div class="p-panel-head"><span class="p-ico" style="--c:#fbbf24"><span class="material-symbols-outlined">shield_lock</span></span><h3>Безопасность</h3></div>
+      <div class="p-panel-head"><span class="p-ico" style="--c:#fbbf24"><span class="material-symbols-outlined">shield_lock</span></span><h3>{{ 'Безопасность' | t }}</h3></div>
       <ul class="rows">
         <li>
           <span class="material-symbols-outlined">verified_user</span>
-          <div><b>Верификация</b><small>{{ kyc().text }}</small></div>
-          <a class="p-btn-ghost" routerLink="/kyc">Открыть</a>
+          <div><b>{{ 'Верификация' | t }}</b><small>{{ kyc().text | t }}</small></div>
+          <a class="p-btn-ghost" routerLink="/kyc">{{ 'Открыть' | t }}</a>
         </li>
       </ul>
     </section>
 
-    <button class="p-btn-ghost danger out" (click)="logout()"><span class="material-symbols-outlined">logout</span>Выйти из аккаунта</button>
+    <button class="p-btn-ghost danger out" (click)="logout()"><span class="material-symbols-outlined">logout</span>{{ 'Выйти из аккаунта' | t }}</button>
   </div>
 </div>

@@ -1,14 +1,14 @@
 <div class="space-y-6">
   <a routerLink="/backoffice/clients" class="back-link">
-    <span class="material-symbols-outlined">arrow_back</span>К списку клиентов
+    <span class="material-symbols-outlined">arrow_back</span>{{ 'К списку клиентов' | t }}
   </a>
 
   @if (loading()) {
     <div class="sk tall"></div>
     <div class="sk"></div>
   } @else if (error()) {
-    <p class="err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() }}
-      <button class="ghost sm" (click)="load()">Повторить</button></p>
+    <p class="err" role="alert"><span class="material-symbols-outlined">error</span>{{ error() | t }}
+      <button class="ghost sm" (click)="load()">{{ 'Повторить' | t }}</button></p>
   }
 
   @if (client(); as c) {
@@ -16,26 +16,26 @@
       <div class="who">
         <span class="av">{{ c.full_name.slice(0, 1) || '?' }}</span>
         <div>
-          <h1 class="page-title">{{ c.full_name || 'Без имени' }}</h1>
+          <h1 class="page-title">{{ c.full_name || ('Без имени' | t) }}</h1>
           <p class="subtitle">{{ c.email }}</p>
         </div>
-        <span class="chip" [attr.data-s]="c.kyc_status">KYC: {{ KYC_STATUS[c.kyc_status] ?? c.kyc_status }}</span>
+        <span class="chip" [attr.data-s]="c.kyc_status">KYC: {{ (KYC_STATUS[c.kyc_status] ?? c.kyc_status) | t }}</span>
       </div>
       <div class="info-grid">
-        <div><small>Роль</small><strong>{{ ROLE[c.role] ?? c.role }}</strong></div>
-        <div><small>Дата регистрации</small><strong>{{ c.created_at | date: 'dd.MM.yyyy HH:mm' }}</strong></div>
-        <div><small>Открытых счетов</small><strong>{{ openCount() }}</strong></div>
-        <div><small>ID клиента</small><strong class="mono">{{ c.id }}</strong></div>
+        <div><small>{{ 'Роль' | t }}</small><strong>{{ (ROLE[c.role] ?? c.role) | t }}</strong></div>
+        <div><small>{{ 'Дата регистрации' | t }}</small><strong>{{ c.created_at | date: 'dd.MM.yyyy HH:mm' }}</strong></div>
+        <div><small>{{ 'Открытых счетов' | t }}</small><strong>{{ openCount() }}</strong></div>
+        <div><small>{{ 'ID клиента' | t }}</small><strong class="mono">{{ c.id }}</strong></div>
       </div>
     </div>
 
     @if (notice()) {
-      <p class="ok" role="status"><span class="material-symbols-outlined">check_circle</span>{{ notice() }}</p>
+      <p class="ok" role="status"><span class="material-symbols-outlined">check_circle</span>{{ notice() | t }}</p>
     }
 
-    <h2>Счета</h2>
+    <h2>{{ 'Счета' | t }}</h2>
     @if (accounts().length === 0) {
-      <p class="empty-box">У клиента нет счетов. Счёт клиент открывает сам после одобрения KYC.</p>
+      <p class="empty-box">{{ 'У клиента нет счетов. Счёт клиент открывает сам после одобрения KYC.' | t }}</p>
     } @else {
       <div class="accs">
         @for (a of accounts(); track a.id) {
@@ -44,39 +44,39 @@
               <span class="cur">{{ a.currency }}</span>
               <div class="acc-id">
                 <b class="mono">{{ a.number }}</b>
-                <small>открыт {{ a.created_at | date: 'dd.MM.yyyy' }} · карт: {{ cardsOf(a.id) }}</small>
+                <small>{{ 'открыт' | t }} {{ a.created_at | date: 'dd.MM.yyyy' }} {{ '· карт:' | t }} {{ cardsOf(a.id) }}</small>
               </div>
-              <span class="chip" [attr.data-s]="a.status">{{ ACCOUNT_STATUS[a.status] }}</span>
+              <span class="chip" [attr.data-s]="a.status">{{ ACCOUNT_STATUS[a.status] | t }}</span>
             </div>
 
             <div class="acc-bal">
               <span>{{ money(a.balance.amount_minor, a.balance.currency) }}</span>
-              @if (a.hold && a.hold.amount_minor) { <small>в резерве {{ money(a.hold.amount_minor, a.hold.currency) }}</small> }
+              @if (a.hold && a.hold.amount_minor) { <small>{{ 'в резерве' | t }} {{ money(a.hold.amount_minor, a.hold.currency) }}</small> }
             </div>
 
             @if (a.status !== 'closed') {
               @if (confirmId() === a.id) {
-                <div class="confirm" role="alertdialog" [attr.aria-label]="'Закрыть счёт ' + a.number">
-                  <p><b>Закрыть счёт {{ a.number }}?</b> Клиент больше не увидит его и не сможет проводить операции.
-                    @if (cardsOf(a.id)) { Карты счёта ({{ cardsOf(a.id) }}) тоже закроются. }
-                    История операций сохранится.</p>
-                  <input type="text" maxlength="255" placeholder="Причина (например: по заявлению клиента)"
-                         [value]="reason()" (input)="reason.set($any($event.target).value)" aria-label="Причина закрытия" />
+                <div class="confirm" role="alertdialog" [attr.aria-label]="('Закрыть счёт ' | t) + a.number">
+                  <p><b>{{ 'Закрыть счёт' | t }} {{ a.number }}?</b> {{ 'Клиент больше не увидит его и не сможет проводить операции.' | t }}
+                    @if (cardsOf(a.id)) { {{ 'Карты счёта (' | t }}{{ cardsOf(a.id) }}{{ ') тоже закроются.' | t }} }
+                    {{ 'История операций сохранится.' | t }}</p>
+                  <input type="text" maxlength="255" [placeholder]="'Причина (например: по заявлению клиента)' | t"
+                         [value]="reason()" (input)="reason.set($any($event.target).value)" [attr.aria-label]="'Причина закрытия' | t" />
                   @if (closeError()) {
-                    <p class="err small" role="alert"><span class="material-symbols-outlined">error</span>{{ closeError() }}</p>
+                    <p class="err small" role="alert"><span class="material-symbols-outlined">error</span>{{ closeError() | t }}</p>
                   }
                   <div class="btns">
-                    <button class="ghost" (click)="cancelClose()" [disabled]="closing()">Отмена</button>
+                    <button class="ghost" (click)="cancelClose()" [disabled]="closing()">{{ 'Отмена' | t }}</button>
                     <button class="danger" (click)="close(a)" [disabled]="closing()">
-                      {{ closing() ? 'Закрываем…' : 'Закрыть счёт' }}
+                      {{ closing() ? ('Закрываем…' | t) : ('Закрыть счёт' | t) }}
                     </button>
                   </div>
                 </div>
               } @else if (blocker(a); as why) {
-                <p class="hint"><span class="material-symbols-outlined">info</span>{{ why }}</p>
+                <p class="hint"><span class="material-symbols-outlined">info</span>{{ why | t }}</p>
               } @else {
                 <button class="ghost danger-text" (click)="askClose(a)">
-                  <span class="material-symbols-outlined">block</span>Закрыть счёт
+                  <span class="material-symbols-outlined">block</span>{{ 'Закрыть счёт' | t }}
                 </button>
               }
             }
@@ -85,11 +85,11 @@
       </div>
     }
 
-    <h2>Карты</h2>
+    <h2>{{ 'Карты' | t }}</h2>
     <div class="table-card">
       <table>
         <thead>
-          <tr><th>Номер карты</th><th>Система</th><th>Срок</th><th>Статус</th></tr>
+          <tr><th>{{ 'Номер карты' | t }}</th><th>{{ 'Система' | t }}</th><th>{{ 'Срок' | t }}</th><th>{{ 'Статус' | t }}</th></tr>
         </thead>
         <tbody>
           @for (card of cards(); track card.id) {
@@ -97,10 +97,10 @@
               <td class="mono">{{ card.masked_number }}</td>
               <td>{{ card.brand === 'visa' ? 'Visa' : 'Mastercard' }}</td>
               <td>{{ card.expiry }}</td>
-              <td><span class="chip" [attr.data-s]="card.status">{{ CARD_STATUS[card.status] }}</span></td>
+              <td><span class="chip" [attr.data-s]="card.status">{{ CARD_STATUS[card.status] | t }}</span></td>
             </tr>
           } @empty {
-            <tr><td colspan="4" class="empty">Карт нет</td></tr>
+            <tr><td colspan="4" class="empty">{{ 'Карт нет' | t }}</td></tr>
           }
         </tbody>
       </table>

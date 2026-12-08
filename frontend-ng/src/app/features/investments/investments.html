@@ -1,7 +1,7 @@
 <header class="p-hero">
   <div>
-    <h1>Инвестиции</h1>
-    <p>Акции казахстанских компаний, государственные облигации и фонды. Начните с небольшой суммы.</p>
+    <h1>{{ 'Инвестиции' | t }}</h1>
+    <p>{{ 'Акции казахстанских компаний, государственные облигации и фонды. Начните с небольшой суммы.' | t }}</p>
   </div>
   <span class="p-hero-icon"><span class="material-symbols-outlined">bar_chart</span></span>
 </header>
@@ -10,24 +10,24 @@
   <section class="p-panel">
     <div class="p-panel-head">
       <span class="p-ico"><span class="material-symbols-outlined">show_chart</span></span>
-      <h3>Рынок</h3>
-      <span class="p-badge gray">Демо-котировки</span>
+      <h3>{{ 'Рынок' | t }}</h3>
+      <span class="p-badge gray">{{ 'Демо-котировки' | t }}</span>
     </div>
 
     <div class="p-seg">
       <button type="button" [class.on]="kind() === 'stocks'" (click)="kind.set('stocks')">
-        <span class="material-symbols-outlined">trending_up</span>Акции</button>
+        <span class="material-symbols-outlined">trending_up</span>{{ 'Акции' | t }}</button>
       <button type="button" [class.on]="kind() === 'bonds'" (click)="kind.set('bonds')">
-        <span class="material-symbols-outlined">account_balance</span>Облигации</button>
+        <span class="material-symbols-outlined">account_balance</span>{{ 'Облигации' | t }}</button>
       <button type="button" [class.on]="kind() === 'funds'" (click)="kind.set('funds')">
-        <span class="material-symbols-outlined">pie_chart</span>Фонды</button>
+        <span class="material-symbols-outlined">pie_chart</span>{{ 'Фонды' | t }}</button>
     </div>
 
     <ul class="list">
       @for (i of list(); track i.ticker) {
         <li>
           <span class="tk">{{ i.ticker.slice(0, 4) }}</span>
-          <div class="nm"><b>{{ i.name }}</b><small>{{ i.ticker }}</small></div>
+          <div class="nm"><b>{{ i.name | t }}</b><small>{{ i.ticker }}</small></div>
           <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
             <polyline [attr.points]="i.line" fill="none" [attr.stroke]="i.change >= 0 ? '#34d399' : '#f87171'"
                       stroke-width="2" vector-effect="non-scaling-stroke" />
@@ -36,29 +36,29 @@
             <b>{{ price(i) }}</b>
             <small [class.up]="i.change >= 0" [class.down]="i.change < 0">{{ change(i.change) }}</small>
           </div>
-          <button class="p-btn-ghost" (click)="buy(i)">Купить</button>
+          <button class="p-btn-ghost" (click)="buy(i)">{{ 'Купить' | t }}</button>
         </li>
       }
     </ul>
-    <p class="p-muted note">Котировки условные и нужны только для демонстрации интерфейса.</p>
+    <p class="p-muted note">{{ 'Котировки условные и нужны только для демонстрации интерфейса.' | t }}</p>
   </section>
 
   <aside class="side">
     <div class="p-sum">
-      <small>Мой портфель</small>
+      <small>{{ 'Мой портфель' | t }}</small>
       <span class="big">0 ₸</span>
-      <p class="pf-text">У вас пока нет брокерского счёта. Откройте его, чтобы покупать ценные бумаги.</p>
+      <p class="pf-text">{{ 'У вас пока нет брокерского счёта. Откройте его, чтобы покупать ценные бумаги.' | t }}</p>
     </div>
-    <button class="p-btn block" (click)="openBroker()"><span class="material-symbols-outlined">add_chart</span>Открыть брокерский счёт</button>
+    <button class="p-btn block" (click)="openBroker()"><span class="material-symbols-outlined">add_chart</span>{{ 'Открыть брокерский счёт' | t }}</button>
 
     <div class="p-panel learn">
-      <h3>С чего начать</h3>
+      <h3>{{ 'С чего начать' | t }}</h3>
       <div class="l"><span class="p-ico"><span class="material-symbols-outlined">school</span></span>
-        <div><b>Облигации</b><p>Самый спокойный вариант: фиксированный доход и низкий риск.</p></div></div>
+        <div><b>{{ 'Облигации' | t }}</b><p>{{ 'Самый спокойный вариант: фиксированный доход и низкий риск.' | t }}</p></div></div>
       <div class="l"><span class="p-ico" style="--c:#3b82f6"><span class="material-symbols-outlined">pie_chart</span></span>
-        <div><b>Фонды</b><p>Сразу много компаний в одной покупке: риск распределён.</p></div></div>
+        <div><b>{{ 'Фонды' | t }}</b><p>{{ 'Сразу много компаний в одной покупке: риск распределён.' | t }}</p></div></div>
       <div class="l"><span class="p-ico" style="--c:#fbbf24"><span class="material-symbols-outlined">warning</span></span>
-        <div><b>Риски</b><p>Стоимость бумаг может как расти, так и падать. Доход не гарантирован.</p></div></div>
+        <div><b>{{ 'Риски' | t }}</b><p>{{ 'Стоимость бумаг может как расти, так и падать. Доход не гарантирован.' | t }}</p></div></div>
     </div>
   </aside>
 </div>

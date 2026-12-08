@@ -8,6 +8,7 @@ import type { Account } from '../../core/api/models';
 import { formatMoney } from '../../shared/format-money';
 import { parseMoney } from '../../shared/parse-money';
 import { CURRENCY_SYMBOL, QUICK_AMOUNTS, groupDigits } from '../../shared/money-ui';
+import { TPipe } from '../../core/i18n/i18n';
 
 const CURRENCIES: { code: Account['currency']; name: string }[] = [
   { code: 'KZT', name: 'Тенге' },
@@ -18,27 +19,27 @@ const CURRENCIES: { code: Account['currency']; name: string }[] = [
 /** Открыть счёт: выбор валюты. Закрывается с созданным Account. */
 @Component({
   selector: 'app-open-account-dialog',
-  imports: [MatDialogModule, MatButtonModule],
+  imports: [TPipe, MatDialogModule, MatButtonModule],
   styles: `.opts{display:grid;gap:10px;margin:8px 0}
     .opt{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;cursor:pointer;
       border:1px solid var(--mat-sys-outline-variant);background:transparent;color:inherit;font:inherit;text-align:left}
     .opt.on{border-color:var(--mat-sys-primary);background:color-mix(in srgb,var(--mat-sys-primary) 12%,transparent)}
     .err{color:#f87171;margin:8px 0 0;font-size:14px}`,
   template: `
-    <h2 mat-dialog-title>Открыть счёт</h2>
+    <h2 mat-dialog-title>{{ 'Открыть счёт' | t }}</h2>
     <mat-dialog-content>
       <div class="opts">
         @for (c of currencies; track c.code) {
           <button type="button" class="opt" [class.on]="cur() === c.code" (click)="cur.set(c.code)">
-            <b>{{ c.code }}</b> {{ c.name }}
+            <b>{{ c.code }}</b> {{ c.name | t }}
           </button>
         }
       </div>
       @if (error()) { <p class="err">{{ error() }}</p> }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Отмена</button>
-      <button mat-flat-button [disabled]="loading()" (click)="open()">{{ loading() ? 'Открываем…' : 'Открыть' }}</button>
+      <button mat-button mat-dialog-close>{{ 'Отмена' | t }}</button>
+      <button mat-flat-button [disabled]="loading()" (click)="open()">{{ (loading() ? 'Открываем…' : 'Открыть') | t }}</button>
     </mat-dialog-actions>`,
 })
 export class OpenAccountDialog {
@@ -62,7 +63,7 @@ export class OpenAccountDialog {
 /** Демо-пополнение. Idempotency-Key живёт, пока сумма не менялась: повтор после обрыва связи не задвоит деньги. */
 @Component({
   selector: 'app-topup-dialog',
-  imports: [MatDialogModule, FormsModule],
+  imports: [TPipe, MatDialogModule, FormsModule],
   templateUrl: './topup-dialog.html',
   styleUrl: './topup-dialog.scss',
 })

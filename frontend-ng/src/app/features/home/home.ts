@@ -9,6 +9,8 @@ import { errorMessage } from '../../core/api/errors';
 import { AuthService } from '../../core/auth/auth.service';
 import { formatMoney } from '../../shared/format-money';
 import type { Account, StatementEntry } from '../../core/api/models';
+import { TPipe } from '../../core/i18n/i18n';
+import { txText } from '../../core/i18n/tx-text';
 
 const STATUS: Record<Account['status'], { label: string; icon: string }> = {
   active: { label: 'Активен', icon: 'check_circle' },
@@ -24,7 +26,7 @@ const CURRENCY_NAME: Record<Account['currency'], string> = {
 
 @Component({
   selector: 'app-home',
-  imports: [DatePipe, RouterLink, MatButtonModule],
+  imports: [TPipe, DatePipe, RouterLink, MatButtonModule],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -34,6 +36,7 @@ export class Home implements OnInit {
   private dialog = inject(MatDialog);
 
   protected readonly formatMoney = formatMoney;
+  protected readonly txText = txText;
   protected readonly STATUS = STATUS;
   protected readonly CURRENCY_NAME = CURRENCY_NAME;
 

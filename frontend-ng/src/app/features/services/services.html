@@ -1,12 +1,12 @@
 <header class="p-hero">
   <div>
-    <h1>Сервисы</h1>
-    <p>Всё, что умеет NurBank, в одном месте. Полезные инструменты и то, что скоро появится.</p>
+    <h1>{{ 'Сервисы' | t }}</h1>
+    <p>{{ 'Всё, что умеет NurBank, в одном месте. Полезные инструменты и то, что скоро появится.' | t }}</p>
   </div>
   <span class="p-hero-icon"><span class="material-symbols-outlined">grid_view</span></span>
 </header>
 
-<div class="p-section"><h2>Доступно сейчас</h2><small>{{ available.length }} сервисов</small></div>
+<div class="p-section"><h2>{{ 'Доступно сейчас' | t }}</h2><small>{{ available.length }} {{ 'сервисов' | t }}</small></div>
 <div class="grid">
   @for (s of available; track s.title) {
     <button type="button" class="p-tile svc" [style.--c]="s.color" (click)="open(s)">
@@ -14,8 +14,8 @@
         <span class="p-ico"><span class="material-symbols-outlined">{{ s.icon }}</span></span>
         <span class="material-symbols-outlined go">arrow_outward</span>
       </div>
-      <b>{{ s.title }}</b>
-      <p>{{ s.text }}</p>
+      <b>{{ s.title | t }}</b>
+      <p>{{ s.text | t }}</p>
     </button>
   }
 </div>
@@ -23,8 +23,8 @@
 
 <section class="promo">
   <div>
-    <h3>Не нашли нужный сервис?</h3>
-    <p>Напишите нам: самые популярные идеи мы добавляем в первую очередь.</p>
+    <h3>{{ 'Не нашли нужный сервис?' | t }}</h3>
+    <p>{{ 'Напишите нам: самые популярные идеи мы добавляем в первую очередь.' | t }}</p>
   </div>
   <span class="material-symbols-outlined">lightbulb</span>
 </section>

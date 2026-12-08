@@ -1,17 +1,17 @@
 <div class="space-y-6">
   <div>
-    <h1 class="page-title">Очередь KYC</h1>
-    <p class="subtitle">Заявки клиентов на проверку личности</p>
-    <button mat-stroked-button (click)="load()" [disabled]="loading()">Обновить</button>
+    <h1 class="page-title">{{ 'Очередь KYC' | t }}</h1>
+    <p class="subtitle">{{ 'Заявки клиентов на проверку личности' | t }}</p>
+    <button mat-stroked-button (click)="load()" [disabled]="loading()">{{ 'Обновить' | t }}</button>
   </div>
-  @if (error()) { <p class="err">{{ error() }}</p> }
+  @if (error()) { <p class="err">{{ error() | t }}</p> }
 
   <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
     @for (s of stats(); track s.label) {
       <div class="stat" [class]="'stat ' + s.tone">
         <span class="material-symbols-outlined">{{ s.icon }}</span>
         <div>
-          <p class="stat-label">{{ s.label }}</p>
+          <p class="stat-label">{{ s.label | t }}</p>
           <p class="stat-value">{{ s.value }}</p>
         </div>
       </div>
@@ -22,10 +22,10 @@
     <table>
       <thead>
         <tr>
-          <th>Клиент</th>
-          <th>Дата</th>
-          <th>Статус</th>
-          <th class="text-right">Действие</th>
+          <th>{{ 'Клиент' | t }}</th>
+          <th>{{ 'Дата' | t }}</th>
+          <th>{{ 'Статус' | t }}</th>
+          <th class="text-right">{{ 'Действие' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -42,12 +42,12 @@
             </td>
             <td class="text-right">
               <button mat-stroked-button [disabled]="i.status !== 'pending'" (click)="review(i)">
-                Рассмотреть
+                {{ 'Рассмотреть' | t }}
               </button>
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="4" class="empty">{{ loading() ? 'Загрузка…' : 'Заявок нет' }}</td></tr>
+          <tr><td colspan="4" class="empty">{{ loading() ? ('Загрузка…' | t) : ('Заявок нет' | t) }}</td></tr>
         }
       </tbody>
     </table>

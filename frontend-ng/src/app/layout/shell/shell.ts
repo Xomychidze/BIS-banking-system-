@@ -7,12 +7,14 @@ import { ThemeService } from '../../core/theme.service';
 import { ApiService } from '../../core/api/api.service';
 import { isStaffRole } from '../../core/auth/staff.guard';
 import { StaffCounters } from '../../core/staff-counters.service';
+import { TPipe } from '../../core/i18n/i18n';
+import { LangSwitch } from '../../shared/lang-switch/lang-switch';
 
 interface NavLink { to: string; label: string; icon: string; exact: boolean; badge?: number | null }
 
 @Component({
   selector: 'app-shell',
-  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [TPipe, LangSwitch, DatePipe, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })

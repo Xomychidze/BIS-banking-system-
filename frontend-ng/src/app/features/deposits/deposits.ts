@@ -8,6 +8,7 @@ import type { Account, Deposit } from '../../core/api/models';
 import { formatMoney } from '../../shared/format-money';
 import { CURRENCY_SYMBOL, createToast } from '../../shared/money-ui';
 import { parseMoney } from '../../shared/parse-money';
+import { TPipe, plural, t } from '../../core/i18n/i18n';
 
 /** Как в бэкенде (services/bank/apps/lending/deposits.py): ставку выбирает банк по сроку. */
 const RATE_TABLE: [upto: number, bps: number][] = [[89, 800], [179, 1000], [365, 1200]];
@@ -23,7 +24,7 @@ const MAX_ACTIVE = 5;
 
 @Component({
   selector: 'app-deposits',
-  imports: [DatePipe, RouterLink],
+  imports: [TPipe, DatePipe, RouterLink],
   templateUrl: './deposits.html',
   styleUrls: ['../../shared/page-kit.scss', './deposits.scss'],
 })
@@ -75,10 +76,10 @@ export class Deposits implements OnInit {
     const a = this.account(), m = this.amountMinor();
     if (!a) return 'Выберите счёт';
     if (m === null) return 'Введите сумму, например 150 000';
-    if (m < MIN_MAJOR * 100) return `Минимум ${MIN_MAJOR.toLocaleString('ru-RU')} ${this.SYM[a.currency]}`;
-    if (m > MAX_MAJOR * 100) return `Максимум ${MAX_MAJOR.toLocaleString('ru-RU')} ${this.SYM[a.currency]}`;
+    if (m < MIN_MAJOR * 100) return t('Минимум {sum}', { sum: `${MIN_MAJOR.toLocaleString('ru-RU')} ${this.SYM[a.currency]}` });
+    if (m > MAX_MAJOR * 100) return t('Максимум {sum}', { sum: `${MAX_MAJOR.toLocaleString('ru-RU')} ${this.SYM[a.currency]}` });
     if (m > a.balance.amount_minor) return 'На счёте недостаточно денег';
-    if (this.active().length >= MAX_ACTIVE) return `Не больше ${MAX_ACTIVE} активных вкладов`;
+    if (this.active().length >= MAX_ACTIVE) return t('Не больше {n} активных вкладов', { n: MAX_ACTIVE });
     return null;
   });
 
@@ -123,7 +124,7 @@ export class Deposits implements OnInit {
     this.api.openDeposit({ account_id: a.id, amount: { amount_minor: m, currency: a.currency }, term_days: this.term() }).subscribe({
       next: d => {
         this.opening.set(false);
-        this.toast.show(`Вклад открыт: ${formatMoney(d.amount.amount_minor, d.amount.currency)} под ${this.pct(d.rate_bps)}`);
+        this.toast.show(t('Вклад открыт: {sum} под {rate}', { sum: formatMoney(d.amount.amount_minor, d.amount.currency), rate: this.pct(d.rate_bps) }));
         this.load();
       },
       error: e => { this.opening.set(false); this.formError.set(this.depositError(e)); },
@@ -137,7 +138,7 @@ export class Deposits implements OnInit {
       next: r => {
         this.closing.set(null);
         this.confirmId.set(null);
-        this.toast.show(`Вклад закрыт, на счёт вернулось ${formatMoney(r.payout?.amount_minor ?? r.amount.amount_minor, r.amount.currency)}`);
+        this.toast.show(t('Вклад закрыт, на счёт вернулось {sum}', { sum: formatMoney(r.payout?.amount_minor ?? r.amount.amount_minor, r.amount.currency) }));
         this.load();
       },
       error: e => { this.closing.set(null); this.confirmId.set(null); this.error.set(errorMessage(e)); this.load(); },
@@ -147,8 +148,8 @@ export class Deposits implements OnInit {
   /** Ошибки бэкенда понятным текстом (общий словарь + поле из validation_error). */
   private depositError(e: unknown) {
     const p = problemOf(e);
-    if (p?.code === 'limit_exceeded') return `Не больше ${MAX_ACTIVE} активных вкладов. Закройте один, чтобы открыть новый.`;
-    if (p?.code === 'validation_error' && p.errors?.[0]) return `Проверьте данные: ${p.errors[0].message}`;
+    if (p?.code === 'limit_exceeded') return t('Не больше {n} активных вкладов. Закройте один, чтобы открыть новый.', { n: MAX_ACTIVE });
+    if (p?.code === 'validation_error' && p.errors?.[0]) return t('Проверьте данные: {msg}', { msg: p.errors[0].message ?? '' });
     return errorMessage(e);
   }
 
@@ -159,8 +160,5 @@ export class Deposits implements OnInit {
     const a = this.accounts().find(x => x.id === id);
     return '•••• ' + (a?.number ?? id).slice(-4);
   }
-  daysWord(n: number) {
-    const m10 = n % 10, m100 = n % 100;
-    return m10 === 1 && m100 !== 11 ? 'день' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'дня' : 'дней';
-  }
+  daysWord(n: number) { return plural(n, ['день', 'дня', 'дней']); }
 }

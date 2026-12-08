@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { TPipe } from '../../core/i18n/i18n';
 
 interface Service {
   title: string;
@@ -23,6 +24,7 @@ const AVAILABLE: Service[] = [
 ];
 
 @Component({
+  imports: [TPipe],
   selector: 'app-services',
   templateUrl: './services.html',
   styleUrls: ['../../shared/page-kit.scss', './services.scss'],

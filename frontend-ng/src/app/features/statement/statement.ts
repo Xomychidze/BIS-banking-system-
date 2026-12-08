@@ -5,6 +5,8 @@ import { ApiService } from '../../core/api/api.service';
 import { errorMessage } from '../../core/api/errors';
 import type { Account, StatementEntry } from '../../core/api/models';
 import { formatMoney } from '../../shared/format-money';
+import { TPipe, locale, t } from '../../core/i18n/i18n';
+import { txText } from '../../core/i18n/tx-text';
 
 const PAGE = 20;
 
@@ -21,12 +23,11 @@ const KIND: Record<StatementEntry['kind'], { icon: string; label: string; out: b
 
 type Filter = 'all' | 'in' | 'out';
 
-const DAY_FMT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
 @Component({
   selector: 'app-statement',
-  imports: [DatePipe, RouterLink],
+  imports: [TPipe, DatePipe, RouterLink],
   templateUrl: './statement.html',
   styleUrls: ['../../shared/page-kit.scss', './statement.scss'],
 })
@@ -58,12 +59,13 @@ export class Statement implements OnInit {
     const out: { day: string; label: string; rows: StatementEntry[] }[] = [];
     const today = dayKey(new Date());
     const yesterday = dayKey(new Date(Date.now() - 86400000));
+    const dayFmt = new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
     for (const e of rows) {
       const d = new Date(e.created_at);
       const day = dayKey(d);
       const last = out[out.length - 1];
       if (last?.day === day) last.rows.push(e);
-      else out.push({ day, label: day === today ? 'Сегодня' : day === yesterday ? 'Вчера' : DAY_FMT.format(d), rows: [e] });
+      else out.push({ day, label: day === today ? 'Сегодня' : day === yesterday ? 'Вчера' : dayFmt.format(d), rows: [e] });
     }
     return out;
   });
@@ -135,7 +137,7 @@ export class Statement implements OnInit {
 
   /** Бэкенд пишет «Открытие вклада <uuid>»: uuid клиенту не нужен. */
   text(e: StatementEntry) {
-    return (e.description ?? '').replace(/\s*[0-9a-f]{8}-[0-9a-f-]{27}/i, '').trim() || KIND[e.kind].label;
+    return txText(e.description) || t(KIND[e.kind].label);
   }
 
   tail(a: Account) { return '•••• ' + (a.number ?? a.id).slice(-4); }

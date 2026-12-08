@@ -7,6 +7,7 @@ import { errorMessage } from '../../../core/api/errors';
 import type { Account, Card } from '../../../core/api/models';
 import type { paths } from '../../../core/api/schema';
 import { formatMoney } from '../../../shared/format-money';
+import { TPipe, t } from '../../../core/i18n/i18n';
 
 type Client = paths['/backoffice/clients']['get']['responses'][200]['content']['application/json']['items'][number];
 
@@ -17,7 +18,7 @@ const ROLE: Record<string, string> = { client: 'Клиент', operator: 'Опе
 
 @Component({
   selector: 'app-client-details',
-  imports: [DatePipe, RouterLink],
+  imports: [TPipe, DatePipe, RouterLink],
   templateUrl: './client-details.html',
   styleUrl: './client-details.scss',
 })
@@ -105,7 +106,7 @@ export class ClientDetails implements OnInit {
         this.cards.update(list => list.map(c => (c.account_id === a.id ? { ...c, status: 'closed' as const } : c)));
         this.closing.set(false);
         this.confirmId.set(null);
-        this.notice.set(`Счёт ${a.number ?? ''} закрыт. Клиент больше его не видит, история операций сохранена.`);
+        this.notice.set(t('Счёт {n} закрыт. Клиент больше его не видит, история операций сохранена.', { n: a.number ?? '' }));
       },
       error: e => { this.closing.set(false); this.closeError.set(errorMessage(e)); },
     });
