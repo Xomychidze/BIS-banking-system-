@@ -42,10 +42,7 @@
             <input name="q" type="search" [placeholder]="'Найти клиента по email…' | t" [attr.aria-label]="'Найти клиента по email' | t" />
           </form>
         } @else {
-          <label class="search">
-            <span class="material-symbols-outlined">search</span>
-            <input [placeholder]="'Поиск по продуктам и услугам…' | t" />
-          </label>
+          <app-site-search (dialog)="$event === 'calculator' ? openCalculator() : openRates()" />
 
           <button class="bell" [attr.aria-label]="'Уведомления' | t">
             <span class="material-symbols-outlined">notifications</span>
